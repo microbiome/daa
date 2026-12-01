@@ -24,8 +24,11 @@ Imports:
     dplyr,
     effsize,
     limma,
+    lmerTest,
     logistf,
+    MASS,
     permute,
+    reformulas,
     rlang,
     rms,
     rstatix,
@@ -35,7 +38,11 @@ Imports:
     vegan
 Suggests:
     mia,
+    miaTime,
+    MatrixGenerics,
+    nlme,
     BiocStyle,
+    DiagrammeR,
     knitr,
     rmarkdown,
     testthat

@@ -1,15 +1,26 @@
 #' @title Calculate effect sizes between groups
 #'
 #' @description
-#' Calculates effect sizes between each pair of groups with Cliff's delta or
-#' Cohen's d.
+#' Calculates effect sizes between each pair of groups: the difference, ratio
+#' or log ratio of means, or standardized effect sizes (Cliff's delta or
+#' Cohen's d).
 #'
 #' @details
+#' The difference (\code{"difference"}), ratio (\code{"ratio"}) and log2 ratio
+#' (\code{"log_ratio"}) are calculated from the means of the groups, i.e.,
+#' \code{mean(group1) - mean(group2)}, \code{mean(group1) / mean(group2)} and
+#' \code{log2(mean(group1) / mean(group2))}. The log ratio is the log2 fold
+#' change. Values are used as they are, so the ratios are not defined if the mean
+#' of \code{group2} is zero, and the log ratio requires positive means. These
+#' effect sizes have no confidence intervals or magnitude.
+#'
 #' Cliff's delta is a non-parametric effect size based on how often values in
 #' one group are larger than values in the other. Cohen's d is the difference
 #' in means scaled by the pooled standard deviation. Both are calculated with
 #' the \code{effsize} package. In paired data, Cohen's d is calculated from
-#' the within-pair differences. Paired Cliff's delta is not supported.
+#' the within-pair differences. Paired Cliff's delta is not supported. The
+#' difference, ratio and log ratio of paired data are calculated from the means
+#' of the matched values.
 #'
 #' Groups are compared pairwise in the same order as in
 #' \code{\link{getWilcoxonTest}}. Positive values mean that values are higher
@@ -20,12 +31,13 @@
 #'   (assay name, colData, or rowData variable) and the RHS specifies the
 #'   grouping variable, e.g., \code{counts ~ Group}.
 #' @param method \code{Character scalar}. Effect size to calculate,
-#'   \code{"cliff"} or \code{"cohen"}. (Default: \code{"cliff"})
+#'   \code{"cliff"}, \code{"cohen"}, \code{"difference"}, \code{"ratio"} or
+#'   \code{"log_ratio"}. (Default: \code{"cliff"})
 #' @param pair.by \code{Character scalar} or \code{NULL}. Column for pairing
-#'   samples in paired effect sizes (\code{method = "cohen"} only). Only pairs
-#'   present in both groups are used. (Default: \code{NULL})
+#'   samples in paired effect sizes (not supported for \code{"cliff"}). Only
+#'   pairs present in both groups are used. (Default: \code{NULL})
 #' @param ... Additional arguments passed to \code{effsize::cliff.delta} or
-#'   \code{effsize::cohen.d}.
+#'   \code{effsize::cohen.d}. Not used by the other methods.
 #'
 #' @return A \code{data.frame} with one row per feature and pair of groups,
 #'   and columns \code{rownames}, \code{group1}, \code{group2},
@@ -37,13 +49,21 @@
 #' tse <- mia::agglomerateByRank(tse, "phylum")
 #' res <- getEffectSize(tse, counts ~ Geographical_location)
 #'
+#' # Log2 fold change
+#' res <- getEffectSize(
+#'     tse, counts ~ Geographical_location,
+#'     method = "log_ratio"
+#' )
+#'
 #' @seealso
 #' \code{\link[effsize:cliff.delta]{effsize::cliff.delta}},
 #' \code{\link[effsize:cohen.d]{effsize::cohen.d}}
 #'
 #' @export
-getEffectSize <- function(tse, formula, method = c("cliff", "cohen"),
-                          pair.by = NULL, ...) {
+getEffectSize <- function(
+        tse, formula,
+        method = c("cliff", "cohen", "difference", "ratio", "log_ratio"),
+        pair.by = NULL, ...) {
     if (length(all.vars(formula[[3]])) != 1L) {
         stop("Formula RHS must specify exactly one grouping variable.",
             call. = FALSE
@@ -92,12 +112,16 @@ getEffectSize <- function(tse, formula, method = c("cliff", "cohen"),
 #' @keywords internal
 #' @noRd
 #' @importFrom effsize cliff.delta cohen.d
-.calculate_pair_effect_size <- function(feature_data, group_pair, response_name, group_column,
-                                        method, pair.by, ...) {
+.calculate_pair_effect_size <- function(
+        feature_data, group_pair, response_name, group_column,
+        method, pair.by, ...) {
     # effsize function used for the comparison
     effect_size_function <- switch(method,
         cliff = cliff.delta,
-        cohen = cohen.d
+        cohen = cohen.d,
+        difference = .calculate_difference,
+        ratio = .calculate_ratio,
+        log_ratio = .calculate_log_ratio
     )
     values <- .get_pair_values(
         feature_data, group_pair, response_name, group_column, pair.by
@@ -142,7 +166,8 @@ getEffectSize <- function(tse, formula, method = c("cliff", "cohen"),
 #' @keywords internal
 #' @noRd
 #' @importFrom stats na.omit
-.get_pair_values <- function(feature_data, group_pair, response_name, group_column, pair.by) {
+.get_pair_values <- function(
+        feature_data, group_pair, response_name, group_column, pair.by) {
     # Rows of the feature that belong to each of the two groups
     first_group <- feature_data[
         feature_data[[group_column]] %in% group_pair[[1L]], ,
@@ -174,5 +199,44 @@ getEffectSize <- function(tse, formula, method = c("cliff", "cohen"),
     list(
         first = first_values |> na.omit(),
         second = second_values |> na.omit()
+    )
+}
+
+#' Difference, ratio and log2 ratio of the means of two groups
+#'
+#' Return the same structure as the effsize functions: an estimate, a
+#' confidence interval and a magnitude, which are not available here. For
+#' paired data, the values are already matched, and the difference of the means
+#' equals the mean of the differences.
+#'
+#' @param x,y \code{Numeric vector}. Values of the first and second group.
+#' @param ... Not used. Allows the same call as for the effsize functions.
+#'
+#' @keywords internal
+#' @noRd
+.calculate_difference <- function(x, y, ...) {
+    .create_effect_size(mean(x) - mean(y))
+}
+
+#' @keywords internal
+#' @noRd
+.calculate_ratio <- function(x, y, ...) {
+    .create_effect_size(mean(x) / mean(y))
+}
+
+#' @keywords internal
+#' @noRd
+.calculate_log_ratio <- function(x, y, ...) {
+    .create_effect_size(log2(mean(x) / mean(y)))
+}
+
+#' Effect size without confidence interval and magnitude
+#'
+#' @keywords internal
+#' @noRd
+.create_effect_size <- function(estimate) {
+    list(
+        estimate = estimate, conf.int = c(NA_real_, NA_real_),
+        magnitude = NA_character_
     )
 }
