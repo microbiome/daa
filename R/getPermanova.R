@@ -60,7 +60,7 @@
 #' @name getPermanova
 #' @usage getPermanova(x, formula, pairwise = FALSE, method = "bray", permutations = 999L, p.adjust.method = "BH", pair.by = NULL, ...)
 S7::method(getPermanova, methods::getClass("SummarizedExperiment")) <- function(x, formula, pairwise = FALSE, method = "bray", permutations = 999L,
-                         p.adjust.method = "BH", pair.by = NULL, ...) {
+                                                                                p.adjust.method = "BH", pair.by = NULL, ...) {
     if (length(all.vars(formula[[3]])) != 1L) {
         stop("Formula RHS must specify exactly one grouping variable.",
             call. = FALSE

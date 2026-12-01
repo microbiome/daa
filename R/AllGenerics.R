@@ -14,7 +14,9 @@ getChisqTest <- S7::new_generic(
 getCorrelationTest <- S7::new_generic(
     "getCorrelationTest", "x",
     function(x, formula, method = c("spearman", "pearson", "kendall"),
-                               adjust.by = NULL, p.adjust.method = "BH", ...) S7::S7_dispatch()
+             adjust.by = NULL, p.adjust.method = "BH", ...) {
+        S7::S7_dispatch()
+    }
 )
 
 #' @export
@@ -27,8 +29,10 @@ getDunnTest <- S7::new_generic(
 getEffectSize <- S7::new_generic(
     "getEffectSize", "x",
     function(x, formula,
-                          method = c("cliff", "cohen", "difference", "ratio", "log_ratio"),
-                          pair.by = NULL, ...) S7::S7_dispatch()
+             method = c("cliff", "cohen", "difference", "ratio", "log_ratio"),
+             pair.by = NULL, ...) {
+        S7::S7_dispatch()
+    }
 )
 
 #' @export
@@ -53,7 +57,9 @@ getFriedmanTest <- S7::new_generic(
 getGlm <- S7::new_generic(
     "getGlm", "x",
     function(x, formula, family = poisson(), offset = NULL,
-                   p_adjust_method = "BH", ...) S7::S7_dispatch()
+             p_adjust_method = "BH", ...) {
+        S7::S7_dispatch()
+    }
 )
 
 #' @export
@@ -90,7 +96,9 @@ getOrm <- S7::new_generic(
 getPermanova <- S7::new_generic(
     "getPermanova", "x",
     function(x, formula, pairwise = FALSE, method = "bray", permutations = 999L,
-                         p.adjust.method = "BH", pair.by = NULL, ...) S7::S7_dispatch()
+             p.adjust.method = "BH", pair.by = NULL, ...) {
+        S7::S7_dispatch()
+    }
 )
 
 #' @export

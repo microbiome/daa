@@ -67,7 +67,7 @@
 #' @usage getGlm(x, formula, family = poisson(), offset = NULL, p_adjust_method = "BH", ...)
 #' @importFrom stats poisson
 S7::method(getGlm, methods::getClass("SummarizedExperiment")) <- function(x, formula, family = poisson(), offset = NULL,
-                   p_adjust_method = "BH", ...) {
+                                                                          p_adjust_method = "BH", ...) {
     data_list <- .get_wide_data(x, formula)
     offset_values <- .get_offset(x, offset)
     res <- .train_model_per_feature(

@@ -62,8 +62,8 @@
 #' @name getEffectSize
 #' @usage getEffectSize(x, formula, method = c("cliff", "cohen", "difference", "ratio", "log_ratio"), pair.by = NULL, ...)
 S7::method(getEffectSize, methods::getClass("SummarizedExperiment")) <- function(x, formula,
-                          method = c("cliff", "cohen", "difference", "ratio", "log_ratio"),
-                          pair.by = NULL, ...) {
+                                                                                 method = c("cliff", "cohen", "difference", "ratio", "log_ratio"),
+                                                                                 pair.by = NULL, ...) {
     if (length(all.vars(formula[[3]])) != 1L) {
         stop("Formula RHS must specify exactly one grouping variable.",
             call. = FALSE

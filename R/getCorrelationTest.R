@@ -56,7 +56,7 @@
 #' @name getCorrelationTest
 #' @usage getCorrelationTest(x, formula, method = c("spearman", "pearson", "kendall"), adjust.by = NULL, p.adjust.method = "BH", ...)
 S7::method(getCorrelationTest, methods::getClass("SummarizedExperiment")) <- function(x, formula, method = c("spearman", "pearson", "kendall"),
-                               adjust.by = NULL, p.adjust.method = "BH", ...) {
+                                                                                      adjust.by = NULL, p.adjust.method = "BH", ...) {
     if (length(all.vars(formula[[3]])) != 1L) {
         stop("Formula RHS must specify exactly one numeric variable.",
             call. = FALSE
