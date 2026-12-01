@@ -78,7 +78,8 @@ paired_tse$id <- ave(
 test_that("getWilcoxonTest warns and skips paired Cliff's delta", {
     expect_warning(
         res <- getWilcoxonTest(
-            paired_tse, counts ~ Geographical_location, pair.by = "id"
+            paired_tse, counts ~ Geographical_location,
+            pair.by = "id"
         ),
         "Paired Cliff's delta is not supported"
     )

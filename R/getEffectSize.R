@@ -43,7 +43,7 @@
 #'
 #' @export
 getEffectSize <- function(tse, formula, method = c("cliff", "cohen"),
-        pair.by = NULL, ...) {
+                          pair.by = NULL, ...) {
     if (length(all.vars(formula[[3]])) != 1L) {
         stop("Formula RHS must specify exactly one grouping variable.",
             call. = FALSE
@@ -114,9 +114,8 @@ getEffectSize <- function(tse, formula, method = c("cliff", "cohen"),
 #' @keywords internal
 #' @noRd
 #' @importFrom effsize cliff.delta cohen.d
-.calculate_pair_effect_size <- function(
-        feature_data, group_pair, response_name, group_column,
-        method, pair.by, ...) {
+.calculate_pair_effect_size <- function(feature_data, group_pair, response_name, group_column,
+                                        method, pair.by, ...) {
     # effsize function used for the comparison
     effect_size_function <- switch(method,
         cliff = cliff.delta,
@@ -138,7 +137,8 @@ getEffectSize <- function(tse, formula, method = c("cliff", "cohen"),
             effect_size_function(values[["first"]], values[["second"]], ...)
         } else {
             effect_size_function(
-                values[["first"]], values[["second"]], paired = TRUE, ...
+                values[["first"]], values[["second"]],
+                paired = TRUE, ...
             )
         }
     }
@@ -164,15 +164,16 @@ getEffectSize <- function(tse, formula, method = c("cliff", "cohen"),
 #' @keywords internal
 #' @noRd
 #' @importFrom stats na.omit
-.get_pair_values <- function(
-        feature_data, group_pair, response_name, group_column, pair.by) {
+.get_pair_values <- function(feature_data, group_pair, response_name, group_column, pair.by) {
     # Rows of the feature that belong to each of the two groups
     first_group <- feature_data[
         feature_data[[group_column]] %in% group_pair[[1L]], ,
-        drop = FALSE]
+        drop = FALSE
+    ]
     second_group <- feature_data[
         feature_data[[group_column]] %in% group_pair[[2L]], ,
-        drop = FALSE]
+        drop = FALSE
+    ]
     first_values <- first_group[[response_name]]
     second_values <- second_group[[response_name]]
     if (!is.null(pair.by)) {
@@ -183,7 +184,8 @@ getEffectSize <- function(tse, formula, method = c("cliff", "cohen"),
         # Order values by shared IDs so that the i-th values are a pair
         first_values <- first_values[match(shared_ids, first_group[[pair.by]])]
         second_values <- second_values[
-            match(shared_ids, second_group[[pair.by]])]
+            match(shared_ids, second_group[[pair.by]])
+        ]
         # Drop pairs where either value is missing
         complete <- !is.na(first_values) & !is.na(second_values)
         first_values <- first_values[complete]

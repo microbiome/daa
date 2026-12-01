@@ -41,8 +41,7 @@
 #' @importFrom rstatix wilcox_test
 #' @importFrom dplyr left_join
 #' @export
-getWilcoxonTest <- function(
-        tse, formula, pair.by = NULL, effect.size = c("cliff", "cohen"), ...) {
+getWilcoxonTest <- function(tse, formula, pair.by = NULL, effect.size = c("cliff", "cohen"), ...) {
     effect.size <- match.arg(effect.size)
     if (length(all.vars(formula[[3]])) != 1L) {
         stop("Formula RHS must specify exactly one grouping variable.",
