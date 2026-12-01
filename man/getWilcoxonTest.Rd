@@ -4,7 +4,13 @@
 \alias{getWilcoxonTest}
 \title{Perform Wilcoxon rank-sum test}
 \usage{
-getWilcoxonTest(tse, formula, pair.by = NULL, ...)
+getWilcoxonTest(
+  tse,
+  formula,
+  pair.by = NULL,
+  effect.size = c("cliff", "cohen"),
+  ...
+)
 }
 \arguments{
 \item{tse}{A \code{SummarizedExperiment} object.}
@@ -16,19 +22,41 @@ grouping variable, e.g., \code{counts ~ Group}.}
 \item{pair.by}{\code{Character scalar} or \code{NULL}. Column for pairing
 samples in paired tests. (Default: \code{NULL})}
 
+\item{effect.size}{\code{Character scalar}. Effect size from
+\code{\link{getEffectSize}} added to the results, \code{"cliff"} or
+\code{"cohen"}. Paired Cliff's delta is not supported. (Default:
+\code{"cliff"})}
+
 \item{...}{Additional arguments passed to \code{wilcox_test}.}
 }
 \value{
-A \code{data.frame} with test results.
+A \code{data.frame} with test results and effect size.
 }
 \description{
 Performs Wilcoxon rank-sum test (Mann-Whitney U) to compare values between
-two groups.
+two groups. An effect size is added to the results.
+}
+\details{
+Without \code{pair.by}, the unpaired Wilcoxon rank-sum test is used. With
+\code{pair.by}, samples are matched and the paired signed-rank test is
+used. If there are more than two groups, all pairs are compared and
+p-values are adjusted.
+
+The effect size from \code{\link{getEffectSize}} is added to the results.
+Paired Cliff's delta is not supported, so with \code{pair.by} use
+\code{effect.size = "cohen"}; otherwise a warning is given and no effect
+size is added.
 }
 \examples{
 data(peerj13075, package = "mia")
 tse <- peerj13075
 tse <- mia::agglomerateByRank(tse, "phylum")
 res <- getWilcoxonTest(tse, counts ~ Geographical_location)
+
+# Use Cohen's d instead of Cliff's delta
+res <- getWilcoxonTest(
+    tse, counts ~ Geographical_location,
+    effect.size = "cohen"
+)
 
 }

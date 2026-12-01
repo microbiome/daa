@@ -15,7 +15,6 @@ BugReports: https://github.com/microbiome/daa/issues/
 biocViews: Software, Microbiome
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
-RoxygenNote: 7.3.3
 Depends:
     R (>= 4.5.0),
     SingleCellExperiment,
@@ -23,13 +22,15 @@ Depends:
 Imports:
     broom,
     dplyr,
+    effsize,
     limma,
     logistf,
     rlang,
     rms,
     rstatix,
     stats,
-    tidyr
+    tidyr,
+    utils
 Suggests:
     mia,
     BiocStyle,
@@ -38,3 +39,4 @@ Suggests:
     testthat
 Config/testthat/edition: 3
 VignetteBuilder: knitr
+Config/roxygen2/version: 8.1.1
