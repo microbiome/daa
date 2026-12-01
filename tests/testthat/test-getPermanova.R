@@ -149,58 +149,64 @@ test_that("getPermanova fails with unknown assay or variable", {
 # Paired data
 ################################################################################
 
-# Two groups with the same number of samples; samples are paired by order
-paired_tse <- tse[, tse$Geographical_location %in% c("Ahmednagar", "Nashik")]
-paired_tse$id <- ave(
-    seq_len(ncol(paired_tse)), paired_tse$Geographical_location,
-    FUN = seq_along
+# Subjects measured at several timepoints
+data(Kumaraswamy2024, package = "miaTime")
+time_tse <- Kumaraswamy2024
+time_tse$timepoint <- factor(time_tse$timepoint)
+paired_tse <- time_tse[, time_tse$timepoint %in% c("1", "2")]
+
+# Samples of subjects measured at both timepoints
+both_timepoints <- intersect(
+    paired_tse$subject[paired_tse$timepoint == "1"],
+    paired_tse$subject[paired_tse$timepoint == "2"]
 )
+complete_tse <- paired_tse[, paired_tse$subject %in% both_timepoints]
 
 test_that("getPermanova permutes within pairs with pair.by", {
     set.seed(1)
     res <- getPermanova(
-        paired_tse, counts ~ Geographical_location,
-        pairwise = TRUE, pair.by = "id"
+        paired_tse, signal ~ timepoint,
+        pairwise = TRUE, pair.by = "subject"
     )
 
-    abundance <- t(SummarizedExperiment::assay(paired_tse, "counts"))
+    abundance <- t(SummarizedExperiment::assay(complete_tse, "signal"))
     set.seed(1)
     expected <- vegan::adonis2(
         vegan::vegdist(abundance, method = "bray") ~ group,
         data = data.frame(group = factor(
-            paired_tse$Geographical_location,
-            levels = c("Ahmednagar", "Nashik")
+            complete_tse$timepoint,
+            levels = c("1", "2")
         )),
         permutations = permute::how(
-            nperm = 999L, blocks = factor(paired_tse$id)
+            nperm = 999L, blocks = factor(complete_tse$subject)
         )
     )
 
     expect_equal(nrow(res), 1L)
-    expect_equal(res$n, ncol(paired_tse))
+    expect_equal(res$n, ncol(complete_tse))
     expect_equal(res$F, expected$F[[1L]])
     expect_equal(res$p, expected[["Pr(>F)"]][[1L]])
 })
 
 test_that("getPermanova uses only pairs present in both groups", {
-    removed <- paired_tse[, -1L]
+    # Subjects measured at only one of the timepoints are left out
+    expect_lt(length(both_timepoints), length(unique(paired_tse$subject)))
+
     set.seed(1)
     res <- getPermanova(
-        removed, counts ~ Geographical_location,
-        pairwise = TRUE, pair.by = "id"
+        paired_tse, signal ~ timepoint,
+        pairwise = TRUE, pair.by = "subject"
     )
-
-    # The sample without a partner is also left out
-    expect_equal(res$n, ncol(paired_tse) - 2L)
+    expect_equal(res$n, 2L * length(both_timepoints))
 })
 
 test_that("getPermanova pair.by gives different p-values than unpaired", {
     set.seed(1)
-    unpaired <- getPermanova(paired_tse, counts ~ Geographical_location)
+    unpaired <- getPermanova(complete_tse, signal ~ timepoint)
     set.seed(1)
     paired <- getPermanova(
-        paired_tse, counts ~ Geographical_location,
-        pair.by = "id"
+        complete_tse, signal ~ timepoint,
+        pair.by = "subject"
     )
 
     # The test statistic is the same, only the permutations differ
@@ -209,32 +215,33 @@ test_that("getPermanova pair.by gives different p-values than unpaired", {
 })
 
 test_that("getPermanova uses only IDs present in all groups with pair.by", {
-    # Three groups paired by order within the group
-    three_groups <- tse
-    three_groups$id <- ave(
-        seq_len(ncol(three_groups)), three_groups$Geographical_location,
-        FUN = seq_along
+    # Three timepoints; subjects measured at all of them
+    all_timepoints <- Reduce(
+        intersect,
+        lapply(c("1", "2", "3"), function(timepoint) {
+            time_tse$subject[time_tse$timepoint == timepoint]
+        })
     )
     set.seed(1)
     res <- getPermanova(
-        three_groups, counts ~ Geographical_location,
-        pair.by = "id"
+        time_tse, signal ~ timepoint,
+        pair.by = "subject"
     )
 
-    # Nashik has the fewest samples (11), so 11 IDs in each of 3 groups
-    expect_equal(res$n, 3L * min(table(tse$Geographical_location)))
+    expect_equal(res$n, 3L * length(all_timepoints))
     expect_equal(nrow(res), 1L)
 })
 
 test_that("getPermanova returns NA if no pairs are shared", {
-    # No pairing ID is present in both groups
+    # No pairing ID is present in both timepoints
     no_pairs <- paired_tse
-    no_pairs$id[no_pairs$Geographical_location == "Nashik"] <-
-        no_pairs$id[no_pairs$Geographical_location == "Nashik"] + 100L
+    no_pairs$subject <- paste0(
+        no_pairs$subject, "_", no_pairs$timepoint
+    )
     set.seed(1)
     res <- getPermanova(
-        no_pairs, counts ~ Geographical_location,
-        pairwise = TRUE, pair.by = "id"
+        no_pairs, signal ~ timepoint,
+        pairwise = TRUE, pair.by = "subject"
     )
 
     expect_equal(res$n, 0L)

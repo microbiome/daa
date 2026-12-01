@@ -33,51 +33,212 @@ if (!requireNamespace("BiocManager", quietly = TRUE)) {
 BiocManager::install("daa")
 ```
 
-# Available Methods
+# Example data
 
-## Wilcoxon rank-sum test
-
-The `getWilcoxonTest()` function performs nonparametric Wilcoxon rank-sum tests
-for each feature, comparing two groups.
-
-```{r wilcoxon, message = FALSE}
+```{r setup-data, message = FALSE}
 library(daa)
 library(mia)
 
-# Load example data
+# Cross-sectional data with three groups
 data(peerj13075, package = "mia")
 tse <- peerj13075
-
-# Agglomerate to phylum level
 tse <- agglomerateByRank(tse, "phylum")
-
-# Run Wilcoxon test
-res <- getWilcoxonTest(tse, counts ~ Geographical_location)
-head(res)
+tse <- addAlpha(tse, index = "shannon")
 ```
 
-## t-test
+Paired examples use `miaTime` data, where subjects are measured at three
+timepoints.
 
-The `getTTest()` function performs t-tests (Welch's by default).
+```{r paired-data}
+data(Kumaraswamy2024, package = "miaTime")
+tse_time <- Kumaraswamy2024
+tse_time$timepoint <- factor(tse_time$timepoint)
+```
+
+# Do feature abundances differ between groups? {#differences}
+
+The map shows the workflow for comparing independent groups. Follow the arrows
+from top to bottom. Blue boxes are decisions and green boxes name the function
+to use.
+
+```{r map-groups, echo = FALSE, fig.cap = "Workflow for independent groups.", out.width = "100%"}
+DiagrammeR::grViz("
+digraph map_groups {
+  graph [rankdir = TB, nodesep = 0.25, ranksep = 0.45, fontname = Helvetica,
+         fontsize = 15, labeljust = l, style = 'rounded,dashed', color = gray60]
+  node  [shape = box, style = 'rounded,filled', fontname = Helvetica,
+         fontsize = 16, margin = '0.15,0.08', fillcolor = '#dbe9f6',
+         color = '#4a7fb5']
+  edge  [color = gray50, arrowsize = 0.7, fontname = Helvetica, fontsize = 13]
+
+  Q [label = 'Do abundances differ between\\nindependent groups?', shape = oval]
+
+  TM [label = 'Testing or modeling?']
+  CK [label = 'Can the residuals be\\nassumed normal?']
+  GY [label = 'Number of\\ngroups']
+  GN [label = 'Number of\\ngroups']
+  TT [label = 'getTTest()', fillcolor = '#dff0d8', color = '#5b9a4a']
+  AN [label = 'getAnova()', fillcolor = '#dff0d8', color = '#5b9a4a']
+  WI [label = 'getWilcoxonTest()', fillcolor = '#dff0d8', color = '#5b9a4a']
+  KR [label = 'getKruskal()', fillcolor = '#dff0d8', color = '#5b9a4a']
+
+  subgraph cluster3 { label = 'Which groups differ?';
+    TK [label = 'getTukeyTest()', fillcolor = '#dff0d8', color = '#5b9a4a']
+    DU [label = 'getDunnTest()', fillcolor = '#dff0d8', color = '#5b9a4a'] }
+
+  subgraph cluster4 { label = 'Effect size (separate step)';
+    ES [label = 'getEffectSize()', fillcolor = '#dff0d8', color = '#5b9a4a'] }
+
+  AD [label = 'Adjust covariates?']
+  ML [label = 'getLm(), getLimma()', fillcolor = '#dff0d8', color = '#5b9a4a']
+  MO [label = 'getGlm(), getOrm()', fillcolor = '#dff0d8', color = '#5b9a4a']
+
+  Q -> TM
+  TM -> CK [label = ' test groups']
+  CK -> GY [label = ' yes']
+  CK -> GN [label = ' no']
+  GY -> TT [label = ' two']
+  GY -> AN [label = ' 3+']
+  GN -> WI [label = ' two']
+  GN -> KR [label = ' 3+']
+  AN -> TK
+  KR -> DU
+  TT -> ES [style = dotted]
+  WI -> ES [style = dotted]
+  TM -> AD [label = ' model: covariates,\\nrandom effects,\\ndistribution', style = dashed]
+  AD -> ML [label = ' normal residuals', style = dashed]
+  AD -> MO [label = ' other', style = dashed]
+}
+", width = "100%", height = 700)
+```
+
+Choose between parametric and nonparametric tests based on what you can
+assume about the data. The t-test and ANOVA assume that the **residuals**, i.e.,
+the differences between the values and the group means, are normally
+distributed. If you cannot assume this, use the nonparametric tests.
+
+## Compare the groups
+
+### Two groups
+
+Parametric: the `getTTest()` function performs t-tests for each feature
+(Welch's by default).
 
 ```{r ttest}
 res <- getTTest(tse, counts ~ Geographical_location)
 head(res)
 ```
 
-## ANOVA and Kruskal-Wallis
+Nonparametric: the `getWilcoxonTest()` function performs Wilcoxon rank-sum
+tests. If the grouping variable has more than two groups, all pairs of groups
+are compared.
 
-For comparing more than two groups:
+```{r wilcoxon}
+res <- getWilcoxonTest(tse, counts ~ Geographical_location)
+head(res)
+```
+
+The effect size is a separate step. `getEffectSize()` calculates, e.g.,
+Cliff's delta, Cohen's d, or the difference, ratio or log2 ratio (log fold
+change) of the group means.
+
+```{r effectsize}
+es <- getEffectSize(tse, counts ~ Geographical_location)
+head(es)
+```
+
+### Three or more groups
+
+These tests tell only whether some of the groups differ. The post-hoc test that
+follows each of them tells which groups differ, by comparing all pairs.
+
+**Parametric:** ANOVA, followed by Tukey's test.
 
 ```{r anova}
 res <- getAnova(tse, counts ~ Geographical_location)
 head(res)
 ```
 
+```{r tukey}
+res <- getTukeyTest(tse, counts ~ Geographical_location)
+head(res)
+```
+
+**Nonparametric:** the Kruskal-Wallis test, followed by Dunn's test.
+
 ```{r kruskal}
 res <- getKruskal(tse, counts ~ Geographical_location)
 head(res)
 ```
+
+```{r dunn}
+res <- getDunnTest(tse, counts ~ Geographical_location)
+head(res)
+```
+
+## With covariates {#covariates}
+
+To adjust for covariates, fit a model per feature and test the variable of
+interest. Covariates are not the only reason to use a model instead of a test:
+
+- **Random effects** for repeated measurements, with `getLm()`.
+- **Few samples and many features:** `getLimma()` borrows information across
+  features to stabilize the variance estimates.
+- **Distribution of the data:** counts, overdispersion, binary or positive
+  values are modeled with a suitable family in `getGlm()`.
+- **Ordinal or skewed data:** `getOrm()` does not assume normal residuals.
+
+If the residuals can be assumed to be normal, use `getLm()` or `getLimma()`.
+If not, use a model that does not assume normality: `getGlm()` fits a
+generalized linear model with a distribution suitable for the data, and
+`getOrm()` fits an ordinal regression. The formula has the assay name on the
+LHS. For presence, use `getFirth()` (see [below](#presence)).
+
+```{r lm, eval = FALSE}
+# Linear model per feature
+tse <- transformAssay(tse, method = "rclr")
+res <- getLm(tse, rclr ~ Geographical_location + Gender)
+
+# Limma
+fit <- getLimma(tse, counts ~ Geographical_location + Gender)
+
+# Ordinal regression
+res <- getOrm(tse, counts ~ Geographical_location + Gender)
+```
+
+The likelihood of `getGlm()` is chosen with `family`. For example, a Poisson
+model is suitable for counts, and a negative binomial model (`"negbin"`) for
+overdispersed counts, which is common in microbiome data. The estimates are on
+the scale of the link function, i.e., the log scale for these models.
+
+```{r glm, warning = FALSE}
+# Poisson model for counts
+res <- getGlm(tse, counts ~ Geographical_location + Gender)
+head(res)
+
+# Negative binomial model for overdispersed counts
+res <- getGlm(
+    tse, counts ~ Geographical_location + Gender, family = "negbin"
+)
+head(res)
+```
+
+Counts depend on the sequencing depth of the sample. To model the abundance
+relative to it, give the log of the library size as an `offset`, either as a
+column of `colData` or as a vector.
+
+```{r glm-offset, warning = FALSE}
+tse$log_total <- log(colSums(assay(tse, "counts")))
+res <- getGlm(
+    tse, counts ~ Geographical_location + Gender, family = "negbin",
+    offset = "log_total"
+)
+head(res)
+```
+
+Other families are also possible, e.g., `binomial()` for presence (logistic
+regression), `Gamma(link = "log")` for positive continuous values, and
+`gaussian()`, which is the same as `getLm()`.
 
 ## Testing metadata variables
 
@@ -85,19 +246,176 @@ You can also test variables from `colData`. For example, testing
 alpha diversity indices:
 
 ```{r metadata}
-# Add alpha diversity to colData
-tse <- mia::addAlpha(tse, index = "shannon")
-
-# Test diversity differences between groups
 res <- getWilcoxonTest(tse, shannon ~ Geographical_location)
 head(res)
 ```
 
-## PERMANOVA
+# Do paired or repeated measurements differ? {#paired-and-repeated-measurements}
+
+For paired samples, e.g., repeated measurements from the same subject, give the
+column that identifies the pairs with `pair.by`. Only subjects present in all
+compared groups are used. In `tse_time`, the samples of the same subject are
+paired by `subject`.
+
+```{r map-paired, echo = FALSE, fig.cap = "Workflow for paired or repeated measurements.", out.width = "100%"}
+DiagrammeR::grViz("
+digraph map_paired {
+  graph [rankdir = TB, nodesep = 0.25, ranksep = 0.45, fontname = Helvetica,
+         fontsize = 15, labeljust = l, style = 'rounded,dashed', color = gray60]
+  node  [shape = box, style = 'rounded,filled', fontname = Helvetica,
+         fontsize = 16, margin = '0.15,0.08', fillcolor = '#dbe9f6',
+         color = '#4a7fb5']
+  edge  [color = gray50, arrowsize = 0.7, fontname = Helvetica, fontsize = 13]
+
+  Q [label = 'Do paired or repeated\\nmeasurements differ?', shape = oval]
+
+  G [label = 'Number of\\ngroups']
+  PT [label = 'getTTest() or\\ngetWilcoxonTest()', fillcolor = '#dff0d8', color = '#5b9a4a']
+  FR [label = 'getFriedmanTest()', fillcolor = '#dff0d8', color = '#5b9a4a']
+
+  LM [label = 'To adjust for covariates:\\ngetLm() with a random effect', fillcolor = '#dff0d8', color = '#5b9a4a']
+
+  Q -> G
+  G -> PT [label = ' two']
+  G -> FR [label = ' 2+']
+  Q -> LM [style = dashed]
+}
+", width = "100%", height = 420)
+```
+
+## Compare the groups
+
+Two timepoints are compared with a paired t-test or Wilcoxon test, and two or
+more with the Friedman test. Here, there are three timepoints.
+
+For two timepoints, use `getTTest()` or `getWilcoxonTest()` with `pair.by`.
+The effect size is calculated separately with `getEffectSize()`; paired
+Cliff's delta is not supported, so use, e.g., Cohen's d.
+
+```{r paired-wilcoxon}
+tse_pair <- tse_time[, tse_time$timepoint %in% c("1", "2")]
+res <- getWilcoxonTest(
+    tse_pair, signal ~ timepoint, pair.by = "subject"
+)
+head(res)
+```
+
+The Friedman test compares two or more paired groups, here all three
+timepoints.
+
+```{r friedman}
+res <- getFriedmanTest(tse_time, signal ~ timepoint, pair.by = "subject")
+head(res)
+```
+
+## With covariates
+
+Add a random effect for the subject to the formula of `getLm()`, e.g.,
+`(1 | subject)`, to fit a linear mixed model that can also have covariates.
+
+```{r lm-mixed, eval = FALSE}
+tse_time <- transformAssay(tse_time, assay.type = "signal", method = "rclr")
+res <- getLm(tse_time, rclr ~ timepoint + (1 | subject))
+```
+
+# Is a feature present more often in some groups? {#presence}
+
+If you are interested in whether a feature is detected rather than in its
+abundance, test the presence of the feature. A feature is present in a sample
+if its value is higher than `detection` (0 by default).
+
+```{r map-presence, echo = FALSE, fig.cap = "Workflow for presence.", out.width = "100%"}
+DiagrammeR::grViz("
+digraph map_presence {
+  graph [rankdir = TB, nodesep = 0.25, ranksep = 0.45, fontname = Helvetica,
+         fontsize = 15, labeljust = l, style = 'rounded,dashed', color = gray60]
+  node  [shape = box, style = 'rounded,filled', fontname = Helvetica,
+         fontsize = 16, margin = '0.15,0.08', fillcolor = '#dbe9f6',
+         color = '#4a7fb5']
+  edge  [color = gray50, arrowsize = 0.7, fontname = Helvetica, fontsize = 13]
+
+  Q [label = 'Is a feature present more often\\nin some groups?', shape = oval]
+
+  S [label = 'Number of\\nsamples']
+  FI [label = 'getFisherTest()', fillcolor = '#dff0d8', color = '#5b9a4a']
+  CH [label = 'getChisqTest()', fillcolor = '#dff0d8', color = '#5b9a4a']
+
+  LR [label = 'To adjust for covariates:\\ngetFirth() (logistic regression)', fillcolor = '#dff0d8', color = '#5b9a4a']
+
+  Q -> S
+  S -> FI [label = ' few']
+  S -> CH [label = ' many']
+  Q -> LR [style = dashed]
+}
+", width = "100%", height = 420)
+```
+
+## Test the presence
+
+Fisher's exact test is suitable also when there are few samples. The chi-square
+test is an approximation that needs more samples.
+
+```{r fisher}
+res <- getFisherTest(tse, counts ~ Geographical_location)
+head(res)
+```
+
+```{r chisq, warning = FALSE}
+res <- getChisqTest(tse, counts ~ Geographical_location)
+head(res)
+```
+
+## With covariates
+
+The tests above cannot adjust for covariates. Logistic regression of the
+presence of the feature can. `getFirth()` fits a logistic regression with
+Firth's correction per feature, which also works when a feature is present
+in all or none of the samples of a group. The LHS is a binary assay, here
+presence (`"pa"`), and the RHS can have covariates.
+
+```{r firth, warning = FALSE}
+tse <- transformAssay(tse, assay.type = "counts", method = "pa")
+res <- getFirth(tse, pa ~ Geographical_location + Gender)
+head(res)
+```
+
+# Does the overall composition differ between groups? {#composition}
 
 The `getPermanova()` function compares the overall composition between groups
-with a single test. The p-values are based on permutations, so a seed is set
-for reproducibility.
+with a single test, instead of testing each feature separately. The p-values are
+based on permutations, so a seed is set for reproducibility.
+
+```{r map-composition, echo = FALSE, fig.cap = "Workflow for composition.", out.width = "100%"}
+DiagrammeR::grViz("
+digraph map_composition {
+  graph [rankdir = TB, nodesep = 0.25, ranksep = 0.45, fontname = Helvetica,
+         fontsize = 15, labeljust = l, style = 'rounded,dashed', color = gray60]
+  node  [shape = box, style = 'rounded,filled', fontname = Helvetica,
+         fontsize = 16, margin = '0.15,0.08', fillcolor = '#dbe9f6',
+         color = '#4a7fb5']
+  edge  [color = gray50, arrowsize = 0.7, fontname = Helvetica, fontsize = 13]
+
+  Q [label = 'Does the overall composition\\ndiffer between groups?', shape = oval]
+
+  D [label = 'All groups at once or\\neach pair of groups?']
+  PM [label = 'getPermanova()', fillcolor = '#dff0d8', color = '#5b9a4a']
+  PW [label = 'getPermanova()\\nwith pairwise = TRUE', fillcolor = '#dff0d8', color = '#5b9a4a']
+
+  subgraph cluster2 { label = 'Check the dispersion';
+    PD [label = 'getPermdisp()', fillcolor = '#dff0d8', color = '#5b9a4a'] }
+
+  Q -> D
+  D -> PM [label = ' all at once']
+  D -> PW [label = ' each pair']
+  PM -> PD
+  PW -> PD
+}
+", width = "100%", height = 520)
+```
+
+## Test the composition
+
+### All groups at once
 
 ```{r permanova}
 set.seed(1)
@@ -105,43 +423,94 @@ res <- getPermanova(tse, counts ~ Geographical_location)
 res
 ```
 
-To compare each pair of groups, use `pairwise = TRUE`. For paired samples, use
-`pair.by` to permute the group labels only within pairs.
+### Each pair of groups
+
+Instead of one test for all groups, use `pairwise = TRUE` to compare each pair
+of groups. For paired samples, use `pair.by` to permute the group labels only
+within pairs.
 
 ```{r permanova-pairwise}
 set.seed(1)
 res <- getPermanova(tse, counts ~ Geographical_location, pairwise = TRUE)
 res
+```
 
-## Correlation
+For example, to compare the three timepoints with the samples paired by subject:
+
+```{r permanova-paired}
+set.seed(1)
+res <- getPermanova(tse_time, signal ~ timepoint, pair.by = "subject")
+res
+```
+
+## Check the dispersion
+
+PERMANOVA is also sensitive to differences in the spread of the samples within
+groups. Use `getPermdisp()` to test whether the groups differ in dispersion. If
+they do, a significant PERMANOVA may be due to the dispersion and not to a
+difference in the location of the groups.
+
+```{r permdisp}
+set.seed(1)
+res <- getPermdisp(tse, counts ~ Geographical_location)
+res
+```
+
+# Is a feature associated with a numeric variable? {#association}
 
 The `getCorrelationTest()` function tests the correlation between feature
 values and a numeric variable (Spearman by default).
+
+```{r map-association, echo = FALSE, fig.cap = "Workflow for association with a numeric variable.", out.width = "100%"}
+DiagrammeR::grViz("
+digraph map_association {
+  graph [rankdir = TB, nodesep = 0.25, ranksep = 0.45, fontname = Helvetica,
+         fontsize = 15, labeljust = l, style = 'rounded,dashed', color = gray60]
+  node  [shape = box, style = 'rounded,filled', fontname = Helvetica,
+         fontsize = 16, margin = '0.15,0.08', fillcolor = '#dbe9f6',
+         color = '#4a7fb5']
+  edge  [color = gray50, arrowsize = 0.7, fontname = Helvetica, fontsize = 13]
+
+  Q [label = 'Is a feature associated with\\na numeric variable?', shape = oval]
+  D [label = 'Adjust for\\ncovariates?']
+
+  CO [label = 'getCorrelationTest()', fillcolor = '#dff0d8', color = '#5b9a4a']
+  CA [label = 'getCorrelationTest()\\nwith adjust.by', fillcolor = '#dff0d8', color = '#5b9a4a']
+
+  Q -> D
+  D -> CO [label = ' no']
+  D -> CA [label = ' yes']
+}
+", width = "100%", height = 380)
+```
+
+## Without covariates
 
 ```{r correlation}
 res <- getCorrelationTest(tse, counts ~ shannon)
 head(res)
 ```
 
+## With covariates
+
 To remove the effect of covariates before testing, use `adjust.by`. Both
-variables are regressed on the covariates and the residuals are correlated.
+variables are regressed on the covariates and the residuals are correlated. For
+Spearman correlation, the variables are ranked first, which gives the partial
+Spearman correlation. Kendall correlation is not supported with `adjust.by`.
 
 ```{r correlation-adjusted}
 res <- getCorrelationTest(tse, counts ~ shannon, adjust.by = "Gender")
 head(res)
 ```
 
-## Wide-format methods
+For repeated measurements, `adjust.by` can be a formula with random effects. The
+residuals of a linear mixed model are then correlated.
 
-For model-based approaches, use formula with the assay name on the LHS:
-
-```{r lm, eval = FALSE}
-# Linear model per feature
-tse <- transformAssay(tse, method = "rclr")
-res <- getLm(tse, rclr ~ Geographical_location)
-
-# Limma
-fit <- getLimma(tse, counts ~ Geographical_location)
+```{r correlation-mixed, eval = FALSE}
+res <- getCorrelationTest(
+    tse_time, signal ~ numeric_variable,
+    adjust.by = ~ sex + (1 | subject)
+)
 ```
 
 # Session Info

@@ -4,7 +4,13 @@
 \alias{getEffectSize}
 \title{Calculate effect sizes between groups}
 \usage{
-getEffectSize(tse, formula, method = c("cliff", "cohen"), pair.by = NULL, ...)
+getEffectSize(
+  tse,
+  formula,
+  method = c("cliff", "cohen", "difference", "ratio", "log_ratio"),
+  pair.by = NULL,
+  ...
+)
 }
 \arguments{
 \item{tse}{A \code{SummarizedExperiment} object.}
@@ -14,14 +20,15 @@ getEffectSize(tse, formula, method = c("cliff", "cohen"), pair.by = NULL, ...)
 grouping variable, e.g., \code{counts ~ Group}.}
 
 \item{method}{\code{Character scalar}. Effect size to calculate,
-\code{"cliff"} or \code{"cohen"}. (Default: \code{"cliff"})}
+\code{"cliff"}, \code{"cohen"}, \code{"difference"}, \code{"ratio"} or
+\code{"log_ratio"}. (Default: \code{"cliff"})}
 
 \item{pair.by}{\code{Character scalar} or \code{NULL}. Column for pairing
-samples in paired effect sizes (\code{method = "cohen"} only). Only pairs
-present in both groups are used. (Default: \code{NULL})}
+samples in paired effect sizes (not supported for \code{"cliff"}). Only
+pairs present in both groups are used. (Default: \code{NULL})}
 
 \item{...}{Additional arguments passed to \code{effsize::cliff.delta} or
-\code{effsize::cohen.d}.}
+\code{effsize::cohen.d}. Not used by the other methods.}
 }
 \value{
 A \code{data.frame} with one row per feature and pair of groups,
@@ -29,15 +36,26 @@ and columns \code{rownames}, \code{group1}, \code{group2},
 \code{effsize}, \code{conf.low}, \code{conf.high} and \code{magnitude}.
 }
 \description{
-Calculates effect sizes between each pair of groups with Cliff's delta or
-Cohen's d.
+Calculates effect sizes between each pair of groups: the difference, ratio
+or log ratio of means, or standardized effect sizes (Cliff's delta or
+Cohen's d).
 }
 \details{
+The difference (\code{"difference"}), ratio (\code{"ratio"}) and log2 ratio
+(\code{"log_ratio"}) are calculated from the means of the groups, i.e.,
+\code{mean(group1) - mean(group2)}, \code{mean(group1) / mean(group2)} and
+\code{log2(mean(group1) / mean(group2))}. The log ratio is the log2 fold
+change. Values are used as they are, so the ratios are not defined if the mean
+of \code{group2} is zero, and the log ratio requires positive means. These
+effect sizes have no confidence intervals or magnitude.
+
 Cliff's delta is a non-parametric effect size based on how often values in
 one group are larger than values in the other. Cohen's d is the difference
 in means scaled by the pooled standard deviation. Both are calculated with
 the \code{effsize} package. In paired data, Cohen's d is calculated from
-the within-pair differences. Paired Cliff's delta is not supported.
+the within-pair differences. Paired Cliff's delta is not supported. The
+difference, ratio and log ratio of paired data are calculated from the means
+of the matched values.
 
 Groups are compared pairwise in the same order as in
 \code{\link{getWilcoxonTest}}. Positive values mean that values are higher
@@ -48,6 +66,12 @@ data(peerj13075, package = "mia")
 tse <- peerj13075
 tse <- mia::agglomerateByRank(tse, "phylum")
 res <- getEffectSize(tse, counts ~ Geographical_location)
+
+# Log2 fold change
+res <- getEffectSize(
+    tse, counts ~ Geographical_location,
+    method = "log_ratio"
+)
 
 }
 \seealso{
