@@ -11,7 +11,7 @@
 #' absent in all samples are skipped. P-values are adjusted for the number of
 #' features and added to column \code{p.adj}.
 #'
-#' @param tse A \code{SummarizedExperiment} object.
+#' @param x A \code{SummarizedExperiment} object.
 #' @param formula A formula where the LHS specifies the variable to test
 #'   (assay name, colData, or rowData variable) and the RHS specifies the
 #'   grouping variable, e.g., \code{counts ~ Group}.
@@ -31,11 +31,12 @@
 #'
 #' @seealso \code{\link{getChisqTest}}
 #'
+#' @name getFisherTest
+#' @usage getFisherTest(x, formula, detection = 0, p.adjust.method = "BH", ...)
 #' @importFrom rstatix fisher_test
-#' @export
-getFisherTest <- function(tse, formula, detection = 0, p.adjust.method = "BH", ...) {
+S7::method(getFisherTest, methods::getClass("SummarizedExperiment")) <- function(x, formula, detection = 0, p.adjust.method = "BH", ...) {
     .calculate_contingency_test(
-        tse, formula, detection, p.adjust.method,
+        x, formula, detection, p.adjust.method,
         FUN = fisher_test, ...
     )
 }

@@ -4,10 +4,10 @@
 \alias{getFriedmanTest}
 \title{Perform Friedman test}
 \usage{
-getFriedmanTest(tse, formula, pair.by, ...)
+getFriedmanTest(x, formula, pair.by, ...)
 }
 \arguments{
-\item{tse}{A \code{SummarizedExperiment} object.}
+\item{x}{A \code{SummarizedExperiment} object.}
 
 \item{formula}{A formula where the LHS specifies the variable to test
 (assay name, colData, or rowData variable) and the RHS specifies the

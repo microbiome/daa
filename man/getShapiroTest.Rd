@@ -4,10 +4,10 @@
 \alias{getShapiroTest}
 \title{Perform Shapiro-Wilk test on residuals}
 \usage{
-getShapiroTest(tse, formula, p.adjust.method = "BH")
+getShapiroTest(x, formula, p.adjust.method = "BH")
 }
 \arguments{
-\item{tse}{A \code{SummarizedExperiment} object.}
+\item{x}{A \code{SummarizedExperiment} object.}
 
 \item{formula}{A formula where the LHS specifies the variable to test
 (assay name or colData variable) and the RHS specifies variables from

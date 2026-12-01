@@ -4,10 +4,10 @@
 \alias{getTTest}
 \title{Perform t-test}
 \usage{
-getTTest(tse, formula, pair.by = NULL, ...)
+getTTest(x, formula, pair.by = NULL, ...)
 }
 \arguments{
-\item{tse}{A \code{SummarizedExperiment} object.}
+\item{x}{A \code{SummarizedExperiment} object.}
 
 \item{formula}{A formula where the LHS specifies the variable to test
 (assay name, colData, or rowData variable) and the RHS specifies the

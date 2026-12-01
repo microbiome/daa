@@ -14,7 +14,7 @@
 #' compared with a permutation test. The p-value is based on permutations, so
 #' set a seed for reproducible results.
 #'
-#' @param tse A \code{SummarizedExperiment} object.
+#' @param x A \code{SummarizedExperiment} object.
 #' @param formula A formula where the LHS specifies the assay name and the RHS
 #'   specifies the grouping variable from \code{colData}, e.g.,
 #'   \code{counts ~ Group}.
@@ -36,8 +36,9 @@
 #'
 #' @seealso \code{\link[vegan:betadisper]{vegan::betadisper}}
 #'
-#' @export
-getPermdisp <- function(tse, formula, method = "bray", permutations = 999L, ...) {
+#' @name getPermdisp
+#' @usage getPermdisp(x, formula, method = "bray", permutations = 999L, ...)
+S7::method(getPermdisp, methods::getClass("SummarizedExperiment")) <- function(x, formula, method = "bray", permutations = 999L, ...) {
     if (length(all.vars(formula[[3]])) != 1L) {
         stop("Formula RHS must specify exactly one grouping variable.",
             call. = FALSE
@@ -45,7 +46,7 @@ getPermdisp <- function(tse, formula, method = "bray", permutations = 999L, ...)
     }
     group_column <- .get_rhs(formula)
     # Samples (rows) with a group, and their groups
-    samples <- .get_permdisp_samples(tse, formula, group_column)
+    samples <- .get_permdisp_samples(x, formula, group_column)
     # Distances to group centroids and a permutation test for the difference
     .calculate_permdisp(
         samples[["abundance"]], samples[["groups"]], method, permutations, ...
@@ -61,8 +62,8 @@ getPermdisp <- function(tse, formula, method = "bray", permutations = 999L, ...)
 #'
 #' @keywords internal
 #' @noRd
-.get_permdisp_samples <- function(tse, formula, group_column) {
-    data_list <- .get_wide_data(tse, formula)
+.get_permdisp_samples <- function(x, formula, group_column) {
+    data_list <- .get_wide_data(x, formula)
     abundance <- data_list[["matrix"]] |> t()
     sample_data <- data_list[["sample_metadata"]]
     has_values <- stats::complete.cases(sample_data)

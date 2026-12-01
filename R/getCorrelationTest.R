@@ -25,7 +25,7 @@
 #' slightly optimistic. Kendall correlation is not supported with
 #' \code{adjust.by}.
 #'
-#' @param tse A \code{SummarizedExperiment} object.
+#' @param x A \code{SummarizedExperiment} object.
 #' @param formula A formula where the LHS specifies the variable to test
 #'   (assay name, colData, or rowData variable) and the RHS specifies the
 #'   numeric variable to correlate with, e.g., \code{counts ~ shannon}.
@@ -53,8 +53,9 @@
 #' # Correlation after removing the effect of covariates
 #' res <- getCorrelationTest(tse, counts ~ shannon, adjust.by = "Gender")
 #'
-#' @export
-getCorrelationTest <- function(tse, formula, method = c("spearman", "pearson", "kendall"),
+#' @name getCorrelationTest
+#' @usage getCorrelationTest(x, formula, method = c("spearman", "pearson", "kendall"), adjust.by = NULL, p.adjust.method = "BH", ...)
+S7::method(getCorrelationTest, methods::getClass("SummarizedExperiment")) <- function(x, formula, method = c("spearman", "pearson", "kendall"),
                                adjust.by = NULL, p.adjust.method = "BH", ...) {
     if (length(all.vars(formula[[3]])) != 1L) {
         stop("Formula RHS must specify exactly one numeric variable.",
@@ -69,11 +70,11 @@ getCorrelationTest <- function(tse, formula, method = c("spearman", "pearson", "
             )
         }
         res <- .get_adjusted_correlation(
-            tse, formula, method, adjust.by, p.adjust.method, ...
+            x, formula, method, adjust.by, p.adjust.method, ...
         )
     } else {
         res <- .get_unadjusted_correlation(
-            tse, formula, method, p.adjust.method, ...
+            x, formula, method, p.adjust.method, ...
         )
     }
     return(res)
@@ -90,10 +91,10 @@ getCorrelationTest <- function(tse, formula, method = c("spearman", "pearson", "
 #' @importFrom rlang .data
 #' @importFrom dplyr group_by filter n
 #' @importFrom stats var complete.cases
-.get_unadjusted_correlation <- function(tse, formula, method, p.adjust.method, ...) {
+.get_unadjusted_correlation <- function(x, formula, method, p.adjust.method, ...) {
     lhs <- .get_lhs(formula)
     rhs <- .get_rhs(formula)
-    df <- .get_long_data(tse, formula)
+    df <- .get_long_data(x, formula)
     if (!is.numeric(df[[rhs]])) {
         stop("The independent variable must be numeric.", call. = FALSE)
     }
@@ -123,7 +124,7 @@ getCorrelationTest <- function(tse, formula, method = c("spearman", "pearson", "
 #' @importFrom rstatix adjust_pvalue
 #' @importFrom stats reformulate
 #' @importFrom SummarizedExperiment colData
-.get_adjusted_correlation <- function(tse, formula, method, adjust.by, p.adjust.method, ...) {
+.get_adjusted_correlation <- function(x, formula, method, adjust.by, p.adjust.method, ...) {
     # Covariates are given as names or as a formula, e.g., ~ Gender + (1 | ID)
     adjust_formula <- if (inherits(adjust.by, "formula")) {
         adjust.by
@@ -131,9 +132,9 @@ getCorrelationTest <- function(tse, formula, method = c("spearman", "pearson", "
         reformulate(adjust.by)
     }
     adjust_variables <- all.vars(adjust_formula)
-    if (!all(adjust_variables %in% colnames(colData(tse)))) {
+    if (!all(adjust_variables %in% colnames(colData(x)))) {
         stop("Covariate(s) not found in colData(x): ",
-            paste0("'", setdiff(adjust_variables, colnames(colData(tse))),
+            paste0("'", setdiff(adjust_variables, colnames(colData(x))),
                 "'",
                 collapse = ", "
             ),
@@ -141,7 +142,7 @@ getCorrelationTest <- function(tse, formula, method = c("spearman", "pearson", "
         )
     }
     # Covariates are sample variables, fetched in the same way as pair.by
-    data_list <- .get_wide_data(tse, formula, adjust_variables)
+    data_list <- .get_wide_data(x, formula, adjust_variables)
     if (!is.numeric(data_list[["sample_metadata"]][[.get_rhs(formula)]])) {
         stop("The independent variable must be numeric.", call. = FALSE)
     }

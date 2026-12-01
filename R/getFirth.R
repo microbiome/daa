@@ -3,7 +3,7 @@
 #' @description
 #' Fits Firth logistic regression per feature using wide-format data.
 #'
-#' @param tse A \code{SummarizedExperiment} object.
+#' @param x A \code{SummarizedExperiment} object.
 #' @param formula A formula where the LHS specifies the assay or colData
 #'   variable (must be binary/presence-absence) and the RHS specifies variables
 #'   from \code{colData(tse)}, e.g., \code{pa ~ Group + Age}.
@@ -24,10 +24,11 @@
 #' res <- getFirth(tse, pa ~ Geographical_location)
 #' }
 #'
+#' @name getFirth
+#' @usage getFirth(x, formula, p_adjust_method = "BH", ...)
 #' @importFrom logistf logistf logistf.control
-#' @export
-getFirth <- function(tse, formula, p_adjust_method = "BH", ...) {
-    data_list <- .get_wide_data(tse, formula)
+S7::method(getFirth, methods::getClass("SummarizedExperiment")) <- function(x, formula, p_adjust_method = "BH", ...) {
+    data_list <- .get_wide_data(x, formula)
     res <- .train_model_per_feature(
         formula = formula,
         mat = data_list[["matrix"]],

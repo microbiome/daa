@@ -17,7 +17,7 @@
 #' warning. P-values are adjusted for the number of features and added to column
 #' \code{p.adj}.
 #'
-#' @param tse A \code{SummarizedExperiment} object.
+#' @param x A \code{SummarizedExperiment} object.
 #' @param formula A formula where the LHS specifies the variable to test
 #'   (assay name or colData variable) and the RHS specifies variables from
 #'   \code{colData(tse)}, e.g., \code{counts ~ Group}. Random effects are
@@ -41,13 +41,14 @@
 #'
 #' @seealso \code{\link{getLeveneTest}}, \code{\link{getLm}}
 #'
+#' @name getShapiroTest
+#' @usage getShapiroTest(x, formula, p.adjust.method = "BH")
 #' @importFrom rstatix shapiro_test adjust_pvalue
 #' @importFrom stats lm residuals var update complete.cases
 #' @importFrom lmerTest lmer
 #' @importFrom reformulas findbars
-#' @export
-getShapiroTest <- function(tse, formula, p.adjust.method = "BH") {
-    data_list <- .get_wide_data(tse, formula)
+S7::method(getShapiroTest, methods::getClass("SummarizedExperiment")) <- function(x, formula, p.adjust.method = "BH") {
+    data_list <- .get_wide_data(x, formula)
     res <- .train_model_per_feature(
         formula = formula,
         mat = data_list[["matrix"]],

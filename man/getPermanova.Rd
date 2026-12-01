@@ -4,19 +4,10 @@
 \alias{getPermanova}
 \title{Perform PERMANOVA}
 \usage{
-getPermanova(
-  tse,
-  formula,
-  pairwise = FALSE,
-  method = "bray",
-  permutations = 999L,
-  p.adjust.method = "BH",
-  pair.by = NULL,
-  ...
-)
+getPermanova(x, formula, pairwise = FALSE, method = "bray", permutations = 999L, p.adjust.method = "BH", pair.by = NULL, ...)
 }
 \arguments{
-\item{tse}{A \code{SummarizedExperiment} object.}
+\item{x}{A \code{SummarizedExperiment} object.}
 
 \item{formula}{A formula where the LHS specifies the assay name and the RHS
 specifies the grouping variable from \code{colData}, e.g.,

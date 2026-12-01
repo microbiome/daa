@@ -4,16 +4,10 @@
 \alias{getEffectSize}
 \title{Calculate effect sizes between groups}
 \usage{
-getEffectSize(
-  tse,
-  formula,
-  method = c("cliff", "cohen", "difference", "ratio", "log_ratio"),
-  pair.by = NULL,
-  ...
-)
+getEffectSize(x, formula, method = c("cliff", "cohen", "difference", "ratio", "log_ratio"), pair.by = NULL, ...)
 }
 \arguments{
-\item{tse}{A \code{SummarizedExperiment} object.}
+\item{x}{A \code{SummarizedExperiment} object.}
 
 \item{formula}{A formula where the LHS specifies the variable to test
 (assay name, colData, or rowData variable) and the RHS specifies the

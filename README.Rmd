@@ -23,9 +23,8 @@ knitr::opts_chunk$set(
 
 ## Using the package
 
-This package provides functions for differential abundance analysis (DAA)
-of microbiome data. It works with `TreeSummarizedExperiment` and 
-`SummarizedExperiment` objects from the miaverse ecosystem.
+This package provides functions for statistical testing for
+`SummarizedExperiment` objects.
 
 **Available methods:**
 

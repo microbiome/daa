@@ -4,10 +4,10 @@
 \alias{getOrm}
 \title{Fit ordinal regression model per feature}
 \usage{
-getOrm(tse, formula, p_adjust_method = "BH", ...)
+getOrm(x, formula, p_adjust_method = "BH", ...)
 }
 \arguments{
-\item{tse}{A \code{SummarizedExperiment} object.}
+\item{x}{A \code{SummarizedExperiment} object.}
 
 \item{formula}{A formula where the LHS specifies the assay or colData
 variable and the RHS specifies variables from \code{colData(tse)},

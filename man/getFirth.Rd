@@ -4,10 +4,10 @@
 \alias{getFirth}
 \title{Fit Firth logistic regression per feature}
 \usage{
-getFirth(tse, formula, p_adjust_method = "BH", ...)
+getFirth(x, formula, p_adjust_method = "BH", ...)
 }
 \arguments{
-\item{tse}{A \code{SummarizedExperiment} object.}
+\item{x}{A \code{SummarizedExperiment} object.}
 
 \item{formula}{A formula where the LHS specifies the assay or colData
 variable (must be binary/presence-absence) and the RHS specifies variables
