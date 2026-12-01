@@ -93,6 +93,26 @@ res <- getWilcoxonTest(tse, shannon ~ Geographical_location)
 head(res)
 ```
 
+## PERMANOVA
+
+The `getPermanova()` function compares the overall composition between groups
+with a single test. The p-values are based on permutations, so a seed is set
+for reproducibility.
+
+```{r permanova}
+set.seed(1)
+res <- getPermanova(tse, counts ~ Geographical_location)
+res
+```
+
+To compare each pair of groups, use `pairwise = TRUE`. For paired samples, use
+`pair.by` to permute the group labels only within pairs.
+
+```{r permanova-pairwise}
+set.seed(1)
+res <- getPermanova(tse, counts ~ Geographical_location, pairwise = TRUE)
+res
+
 ## Correlation
 
 The `getCorrelationTest()` function tests the correlation between feature
