@@ -24,7 +24,7 @@
 #' binomial model. The \code{gaussian()} family gives the same result as
 #' \code{\link{getLm}}.
 #'
-#' @param tse A \code{SummarizedExperiment} object.
+#' @param x A \code{SummarizedExperiment} object.
 #' @param formula A formula where the LHS specifies the assay or colData
 #'   variable and the RHS specifies variables from \code{colData(tse)},
 #'   e.g., \code{counts ~ Group}.
@@ -63,12 +63,13 @@
 #'
 #' @seealso \code{\link{getLm}}, \code{\link{getFirth}}
 #'
+#' @name getGlm
+#' @usage getGlm(x, formula, family = poisson(), offset = NULL, p_adjust_method = "BH", ...)
 #' @importFrom stats poisson
-#' @export
-getGlm <- function(tse, formula, family = poisson(), offset = NULL,
-                   p_adjust_method = "BH", ...) {
-    data_list <- .get_wide_data(tse, formula)
-    offset_values <- .get_offset(tse, offset)
+S7::method(getGlm, methods::getClass("SummarizedExperiment")) <- function(x, formula, family = poisson(), offset = NULL,
+                                                                          p_adjust_method = "BH", ...) {
+    data_list <- .get_wide_data(x, formula)
+    offset_values <- .get_offset(x, offset)
     res <- .train_model_per_feature(
         formula = formula,
         mat = data_list[["matrix"]],
@@ -90,18 +91,18 @@ getGlm <- function(tse, formula, family = poisson(), offset = NULL,
 #' @keywords internal
 #' @noRd
 #' @importFrom SummarizedExperiment colData
-.get_offset <- function(tse, offset) {
+.get_offset <- function(x, offset) {
     if (is.null(offset)) {
         return(NULL)
     }
     # Name of a column in colData
     if (is.character(offset) && length(offset) == 1L) {
-        if (!offset %in% colnames(colData(tse))) {
+        if (!offset %in% colnames(colData(x))) {
             stop("'offset' must be a column in colData(x).", call. = FALSE)
         }
-        offset <- colData(tse)[[offset]]
+        offset <- colData(x)[[offset]]
     }
-    if (!is.numeric(offset) || length(offset) != ncol(tse) ||
+    if (!is.numeric(offset) || length(offset) != ncol(x) ||
         anyNA(offset)) {
         stop("'offset' must be a numeric vector without missing values and ",
             "with a value for each sample.",

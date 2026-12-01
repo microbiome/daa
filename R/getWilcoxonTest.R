@@ -12,7 +12,7 @@
 #' The test does not calculate an effect size. Use
 #' \code{\link{getEffectSize}} as a separate step.
 #'
-#' @param tse A \code{SummarizedExperiment} object.
+#' @param x A \code{SummarizedExperiment} object.
 #' @param formula A formula where the LHS specifies the variable to test
 #'   (assay name, colData, or rowData variable) and the RHS specifies the
 #'   grouping variable, e.g., \code{counts ~ Group}.
@@ -28,15 +28,16 @@
 #' tse <- mia::agglomerateByRank(tse, "phylum")
 #' res <- getWilcoxonTest(tse, counts ~ Geographical_location)
 #'
+#' @name getWilcoxonTest
+#' @usage getWilcoxonTest(x, formula, pair.by = NULL, ...)
 #' @importFrom rstatix wilcox_test
-#' @export
-getWilcoxonTest <- function(tse, formula, pair.by = NULL, ...) {
+S7::method(getWilcoxonTest, methods::getClass("SummarizedExperiment")) <- function(x, formula, pair.by = NULL, ...) {
     if (length(all.vars(formula[[3]])) != 1L) {
         stop("Formula RHS must specify exactly one grouping variable.",
             call. = FALSE
         )
     }
-    df <- .get_long_data(tse, formula, pair.by)
+    df <- .get_long_data(x, formula, pair.by)
     res <- .calculate_rstatix(
         df = df, formula = formula,
         pair.by = pair.by, FUN = wilcox_test, ...

@@ -12,7 +12,7 @@
 #' features and added to column \code{p.adj}. The chi-square approximation can
 #' be inaccurate if there are few samples; use \code{\link{getFisherTest}} then.
 #'
-#' @param tse A \code{SummarizedExperiment} object.
+#' @param x A \code{SummarizedExperiment} object.
 #' @param formula A formula where the LHS specifies the variable to test
 #'   (assay name, colData, or rowData variable) and the RHS specifies the
 #'   grouping variable, e.g., \code{counts ~ Group}.
@@ -32,11 +32,12 @@
 #'
 #' @seealso \code{\link{getFisherTest}}
 #'
+#' @name getChisqTest
+#' @usage getChisqTest(x, formula, detection = 0, p.adjust.method = "BH", ...)
 #' @importFrom rstatix chisq_test
-#' @export
-getChisqTest <- function(tse, formula, detection = 0, p.adjust.method = "BH", ...) {
+S7::method(getChisqTest, methods::getClass("SummarizedExperiment")) <- function(x, formula, detection = 0, p.adjust.method = "BH", ...) {
     .calculate_contingency_test(
-        tse, formula, detection, p.adjust.method,
+        x, formula, detection, p.adjust.method,
         FUN = chisq_test, ...
     )
 }

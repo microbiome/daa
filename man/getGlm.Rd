@@ -4,17 +4,10 @@
 \alias{getGlm}
 \title{Fit generalized linear model per feature}
 \usage{
-getGlm(
-  tse,
-  formula,
-  family = poisson(),
-  offset = NULL,
-  p_adjust_method = "BH",
-  ...
-)
+getGlm(x, formula, family = poisson(), offset = NULL, p_adjust_method = "BH", ...)
 }
 \arguments{
-\item{tse}{A \code{SummarizedExperiment} object.}
+\item{x}{A \code{SummarizedExperiment} object.}
 
 \item{formula}{A formula where the LHS specifies the assay or colData
 variable and the RHS specifies variables from \code{colData(tse)},

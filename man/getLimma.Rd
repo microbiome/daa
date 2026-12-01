@@ -4,10 +4,10 @@
 \alias{getLimma}
 \title{Fit limma model}
 \usage{
-getLimma(tse, formula, ...)
+getLimma(x, formula, ...)
 }
 \arguments{
-\item{tse}{A \code{SummarizedExperiment} object.}
+\item{x}{A \code{SummarizedExperiment} object.}
 
 \item{formula}{A formula where the LHS specifies the assay or colData
 variable and the RHS specifies variables from \code{colData(tse)},

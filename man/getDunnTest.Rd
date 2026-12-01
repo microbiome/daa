@@ -4,10 +4,10 @@
 \alias{getDunnTest}
 \title{Perform Dunn's post-hoc test}
 \usage{
-getDunnTest(tse, formula, ...)
+getDunnTest(x, formula, ...)
 }
 \arguments{
-\item{tse}{A \code{SummarizedExperiment} object.}
+\item{x}{A \code{SummarizedExperiment} object.}
 
 \item{formula}{A formula where the LHS specifies the variable to test
 (assay name, colData, or rowData variable) and the RHS specifies the
