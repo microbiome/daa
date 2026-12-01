@@ -4,7 +4,7 @@
 \alias{getEffectSize}
 \title{Calculate effect sizes between groups}
 \usage{
-getEffectSize(tse, formula, method = c("cliff", "cohen"), ...)
+getEffectSize(tse, formula, method = c("cliff", "cohen"), pair.by = NULL, ...)
 }
 \arguments{
 \item{tse}{A \code{SummarizedExperiment} object.}
@@ -15,6 +15,10 @@ grouping variable, e.g., \code{counts ~ Group}.}
 
 \item{method}{\code{Character scalar}. Effect size to calculate,
 \code{"cliff"} or \code{"cohen"}. (Default: \code{"cliff"})}
+
+\item{pair.by}{\code{Character scalar} or \code{NULL}. Column for pairing
+samples in paired effect sizes (\code{method = "cohen"} only). Only pairs
+present in both groups are used. (Default: \code{NULL})}
 
 \item{...}{Additional arguments passed to \code{effsize::cliff.delta} or
 \code{effsize::cohen.d}.}
@@ -32,7 +36,8 @@ Cohen's d.
 Cliff's delta is a non-parametric effect size based on how often values in
 one group are larger than values in the other. Cohen's d is the difference
 in means scaled by the pooled standard deviation. Both are calculated with
-the \code{effsize} package.
+the \code{effsize} package. In paired data, Cohen's d is calculated from
+the within-pair differences. Paired Cliff's delta is not supported.
 
 Groups are compared pairwise in the same order as in
 \code{\link{getWilcoxonTest}}. Positive values mean that values are higher
