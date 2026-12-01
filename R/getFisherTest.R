@@ -33,9 +33,9 @@
 #'
 #' @importFrom rstatix fisher_test
 #' @export
-getFisherTest <- function(
-        tse, formula, detection = 0, p.adjust.method = "BH", ...) {
+getFisherTest <- function(tse, formula, detection = 0, p.adjust.method = "BH", ...) {
     .calculate_contingency_test(
-        tse, formula, detection, p.adjust.method, FUN = fisher_test, ...
+        tse, formula, detection, p.adjust.method,
+        FUN = fisher_test, ...
     )
 }

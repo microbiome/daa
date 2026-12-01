@@ -37,8 +37,7 @@
 #' @seealso \code{\link[vegan:betadisper]{vegan::betadisper}}
 #'
 #' @export
-getPermdisp <- function(
-        tse, formula, method = "bray", permutations = 999L, ...) {
+getPermdisp <- function(tse, formula, method = "bray", permutations = 999L, ...) {
     if (length(all.vars(formula[[3]])) != 1L) {
         stop("Formula RHS must specify exactly one grouping variable.",
             call. = FALSE

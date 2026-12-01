@@ -60,10 +60,9 @@
 #' \code{\link[effsize:cohen.d]{effsize::cohen.d}}
 #'
 #' @export
-getEffectSize <- function(
-        tse, formula,
-        method = c("cliff", "cohen", "difference", "ratio", "log_ratio"),
-        pair.by = NULL, ...) {
+getEffectSize <- function(tse, formula,
+                          method = c("cliff", "cohen", "difference", "ratio", "log_ratio"),
+                          pair.by = NULL, ...) {
     if (length(all.vars(formula[[3]])) != 1L) {
         stop("Formula RHS must specify exactly one grouping variable.",
             call. = FALSE
@@ -112,9 +111,8 @@ getEffectSize <- function(
 #' @keywords internal
 #' @noRd
 #' @importFrom effsize cliff.delta cohen.d
-.calculate_pair_effect_size <- function(
-        feature_data, group_pair, response_name, group_column,
-        method, pair.by, ...) {
+.calculate_pair_effect_size <- function(feature_data, group_pair, response_name, group_column,
+                                        method, pair.by, ...) {
     # effsize function used for the comparison
     effect_size_function <- switch(method,
         cliff = cliff.delta,
@@ -166,8 +164,7 @@ getEffectSize <- function(
 #' @keywords internal
 #' @noRd
 #' @importFrom stats na.omit
-.get_pair_values <- function(
-        feature_data, group_pair, response_name, group_column, pair.by) {
+.get_pair_values <- function(feature_data, group_pair, response_name, group_column, pair.by) {
     # Rows of the feature that belong to each of the two groups
     first_group <- feature_data[
         feature_data[[group_column]] %in% group_pair[[1L]], ,

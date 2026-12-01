@@ -218,7 +218,8 @@ head(res)
 
 # Negative binomial model for overdispersed counts
 res <- getGlm(
-    tse, counts ~ Geographical_location + Gender, family = "negbin"
+    tse, counts ~ Geographical_location + Gender,
+    family = "negbin"
 )
 head(res)
 ```
@@ -230,7 +231,8 @@ column of `colData` or as a vector.
 ```{r glm-offset, warning = FALSE}
 tse$log_total <- log(colSums(assay(tse, "counts")))
 res <- getGlm(
-    tse, counts ~ Geographical_location + Gender, family = "negbin",
+    tse, counts ~ Geographical_location + Gender,
+    family = "negbin",
     offset = "log_total"
 )
 head(res)
@@ -295,7 +297,8 @@ Cliff's delta is not supported, so use, e.g., Cohen's d.
 ```{r paired-wilcoxon}
 tse_pair <- tse_time[, tse_time$timepoint %in% c("1", "2")]
 res <- getWilcoxonTest(
-    tse_pair, signal ~ timepoint, pair.by = "subject"
+    tse_pair, signal ~ timepoint,
+    pair.by = "subject"
 )
 head(res)
 ```

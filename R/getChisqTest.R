@@ -34,9 +34,9 @@
 #'
 #' @importFrom rstatix chisq_test
 #' @export
-getChisqTest <- function(
-        tse, formula, detection = 0, p.adjust.method = "BH", ...) {
+getChisqTest <- function(tse, formula, detection = 0, p.adjust.method = "BH", ...) {
     .calculate_contingency_test(
-        tse, formula, detection, p.adjust.method, FUN = chisq_test, ...
+        tse, formula, detection, p.adjust.method,
+        FUN = chisq_test, ...
     )
 }

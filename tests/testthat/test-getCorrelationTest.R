@@ -131,7 +131,8 @@ test_that("getCorrelationTest removes the effect of a covariate", {
 
 test_that("getCorrelationTest calculates partial Spearman correlation", {
     res <- getCorrelationTest(
-        tse, counts ~ score, adjust.by = c("Gender", "Diet")
+        tse, counts ~ score,
+        adjust.by = c("Gender", "Diet")
     )
     row <- res[res$rownames == "Firmicutes", ]
 
@@ -150,7 +151,8 @@ test_that("getCorrelationTest calculates partial Spearman correlation", {
 test_that("getCorrelationTest rejects Kendall with adjust.by", {
     expect_error(
         getCorrelationTest(
-            tse, counts ~ score, method = "kendall", adjust.by = "Gender"
+            tse, counts ~ score,
+            method = "kendall", adjust.by = "Gender"
         ),
         "Kendall"
     )
@@ -216,7 +218,7 @@ test_that("getCorrelationTest correlates residuals of a mixed model", {
 test_that("getCorrelationTest accepts a formula without random effects", {
     from_formula <- getCorrelationTest(
         time_tse, signal ~ score,
-        method = "pearson", adjust.by = ~ timepoint
+        method = "pearson", adjust.by = ~timepoint
     )
     from_names <- getCorrelationTest(
         time_tse, signal ~ score,
@@ -238,4 +240,3 @@ test_that("getCorrelationTest mixed model differs from a linear model", {
 
     expect_false(isTRUE(all.equal(mixed$p, linear$p)))
 })
-

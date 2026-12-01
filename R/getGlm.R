@@ -65,9 +65,8 @@
 #'
 #' @importFrom stats poisson
 #' @export
-getGlm <- function(
-        tse, formula, family = poisson(), offset = NULL,
-        p_adjust_method = "BH", ...) {
+getGlm <- function(tse, formula, family = poisson(), offset = NULL,
+                   p_adjust_method = "BH", ...) {
     data_list <- .get_wide_data(tse, formula)
     offset_values <- .get_offset(tse, offset)
     res <- .train_model_per_feature(
@@ -103,7 +102,7 @@ getGlm <- function(
         offset <- colData(tse)[[offset]]
     }
     if (!is.numeric(offset) || length(offset) != ncol(tse) ||
-            anyNA(offset)) {
+        anyNA(offset)) {
         stop("'offset' must be a numeric vector without missing values and ",
             "with a value for each sample.",
             call. = FALSE

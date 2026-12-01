@@ -54,9 +54,8 @@
 #' res <- getCorrelationTest(tse, counts ~ shannon, adjust.by = "Gender")
 #'
 #' @export
-getCorrelationTest <- function(
-        tse, formula, method = c("spearman", "pearson", "kendall"),
-        adjust.by = NULL, p.adjust.method = "BH", ...) {
+getCorrelationTest <- function(tse, formula, method = c("spearman", "pearson", "kendall"),
+                               adjust.by = NULL, p.adjust.method = "BH", ...) {
     if (length(all.vars(formula[[3]])) != 1L) {
         stop("Formula RHS must specify exactly one numeric variable.",
             call. = FALSE
@@ -72,7 +71,7 @@ getCorrelationTest <- function(
         res <- .get_adjusted_correlation(
             tse, formula, method, adjust.by, p.adjust.method, ...
         )
-    } else{
+    } else {
         res <- .get_unadjusted_correlation(
             tse, formula, method, p.adjust.method, ...
         )
@@ -91,8 +90,7 @@ getCorrelationTest <- function(
 #' @importFrom rlang .data
 #' @importFrom dplyr group_by filter n
 #' @importFrom stats var complete.cases
-.get_unadjusted_correlation <- function(
-        tse, formula, method, p.adjust.method, ...) {
+.get_unadjusted_correlation <- function(tse, formula, method, p.adjust.method, ...) {
     lhs <- .get_lhs(formula)
     rhs <- .get_rhs(formula)
     df <- .get_long_data(tse, formula)
@@ -125,8 +123,7 @@ getCorrelationTest <- function(
 #' @importFrom rstatix adjust_pvalue
 #' @importFrom stats reformulate
 #' @importFrom SummarizedExperiment colData
-.get_adjusted_correlation <- function(
-        tse, formula, method, adjust.by, p.adjust.method, ...) {
+.get_adjusted_correlation <- function(tse, formula, method, adjust.by, p.adjust.method, ...) {
     # Covariates are given as names or as a formula, e.g., ~ Gender + (1 | ID)
     adjust_formula <- if (inherits(adjust.by, "formula")) {
         adjust.by
@@ -137,7 +134,8 @@ getCorrelationTest <- function(
     if (!all(adjust_variables %in% colnames(colData(tse)))) {
         stop("Covariate(s) not found in colData(x): ",
             paste0("'", setdiff(adjust_variables, colnames(colData(tse))),
-                "'", collapse = ", "
+                "'",
+                collapse = ", "
             ),
             call. = FALSE
         )
@@ -182,8 +180,7 @@ getCorrelationTest <- function(
 #' @importFrom stats lm residuals update var complete.cases as.formula
 #' @importFrom reformulas findbars
 #' @importFrom lmerTest lmer
-.run_adjusted_correlation <- function(
-        abundance, metadata, formula, method, adjust_formula, ...) {
+.run_adjusted_correlation <- function(abundance, metadata, formula, method, adjust_formula, ...) {
     lhs <- .get_lhs(formula)
     rhs <- .get_rhs(formula)
     # The tested variable (.y) and the numeric variable (.x) have fixed names

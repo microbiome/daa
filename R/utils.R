@@ -175,8 +175,7 @@
 #' @noRd
 #' @importFrom dplyr bind_rows
 #' @importFrom stats p.adjust
-.calculate_contingency_test <- function(
-        tse, formula, detection, p.adjust.method, FUN, ...) {
+.calculate_contingency_test <- function(tse, formula, detection, p.adjust.method, FUN, ...) {
     if (length(all.vars(formula[[3]])) != 1L) {
         stop("Formula RHS must specify exactly one grouping variable.",
             call. = FALSE
@@ -190,7 +189,7 @@
         present <- feature_data[[lhs]] > detection
         # Test needs variation in both groups and presence
         if (length(unique(present)) < 2L ||
-                length(unique(feature_data[[rhs]])) < 2L) {
+            length(unique(feature_data[[rhs]])) < 2L) {
             return(NULL)
         }
         FUN(table(feature_data[[rhs]], present), ...)
