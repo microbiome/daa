@@ -85,28 +85,6 @@ getEffectSize <- function(tse, formula, method = c("cliff", "cohen"),
     return(results)
 }
 
-#' Get all pairwise combinations of groups, e.g., A-B, A-C, B-C
-#'
-#' The order of groups sets which group is group1 and group2, and matches the
-#' order used by rstatix.
-#'
-#' @keywords internal
-#' @noRd
-#' @importFrom utils combn
-.get_group_pairs <- function(df, group_column) {
-    group_names <- if (is.factor(df[[group_column]])) {
-        levels(droplevels(df[[group_column]]))
-    } else {
-        sort(unique(df[[group_column]]))
-    }
-    if (length(group_names) < 2L) {
-        stop("'", group_column, "' must have at least two groups.",
-            call. = FALSE
-        )
-    }
-    combn(as.character(group_names), 2L, simplify = FALSE)
-}
-
 #' Calculate effect size for one feature and one pair of groups
 #'
 #' @return A one-row \code{data.frame}.

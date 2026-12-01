@@ -7,6 +7,7 @@ export(getKruskal)
 export(getLimma)
 export(getLm)
 export(getOrm)
+export(getPermanova)
 export(getTTest)
 export(getWilcoxonTest)
 importFrom(SummarizedExperiment,
@@ -38,6 +39,7 @@ importFrom(logistf,
   logistf,
   logistf.control
 )
+importFrom(permute,how)
 importFrom(rlang,
   "!!",
   .data,
@@ -63,3 +65,7 @@ importFrom(stats,
 )
 importFrom(tidyr,pivot_longer)
 importFrom(utils,combn)
+importFrom(vegan,
+  adonis2,
+  vegdist
+)

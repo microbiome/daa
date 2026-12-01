@@ -25,12 +25,14 @@ Imports:
     effsize,
     limma,
     logistf,
+    permute,
     rlang,
     rms,
     rstatix,
     stats,
     tidyr,
-    utils
+    utils,
+    vegan
 Suggests:
     mia,
     BiocStyle,

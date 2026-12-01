@@ -7,8 +7,8 @@
 getWilcoxonTest(
   tse,
   formula,
-  pair.by = NULL,
   effect.size = c("cliff", "cohen"),
+  pair.by = NULL,
   ...
 )
 }
@@ -19,13 +19,13 @@ getWilcoxonTest(
 (assay name, colData, or rowData variable) and the RHS specifies the
 grouping variable, e.g., \code{counts ~ Group}.}
 
-\item{pair.by}{\code{Character scalar} or \code{NULL}. Column for pairing
-samples in paired tests. (Default: \code{NULL})}
-
 \item{effect.size}{\code{Character scalar}. Effect size from
 \code{\link{getEffectSize}} added to the results, \code{"cliff"} or
 \code{"cohen"}. Paired Cliff's delta is not supported. (Default:
 \code{"cliff"})}
+
+\item{pair.by}{\code{Character scalar} or \code{NULL}. Column for pairing
+samples in paired tests. (Default: \code{NULL})}
 
 \item{...}{Additional arguments passed to \code{wilcox_test}.}
 }
@@ -39,13 +39,10 @@ two groups. An effect size is added to the results.
 \details{
 Without \code{pair.by}, the unpaired Wilcoxon rank-sum test is used. With
 \code{pair.by}, samples are matched and the paired signed-rank test is
-used. If there are more than two groups, all pairs are compared and
-p-values are adjusted.
+used. If there are more than two groups, all pairs are compared.
 
 The effect size from \code{\link{getEffectSize}} is added to the results.
-Paired Cliff's delta is not supported, so with \code{pair.by} use
-\code{effect.size = "cohen"}; otherwise a warning is given and no effect
-size is added.
+Paired Cliff's delta is not supported.
 }
 \examples{
 data(peerj13075, package = "mia")

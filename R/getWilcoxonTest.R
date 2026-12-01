@@ -16,12 +16,12 @@
 #' @param formula A formula where the LHS specifies the variable to test
 #'   (assay name, colData, or rowData variable) and the RHS specifies the
 #'   grouping variable, e.g., \code{counts ~ Group}.
-#' @param pair.by \code{Character scalar} or \code{NULL}. Column for pairing
-#'   samples in paired tests. (Default: \code{NULL})
 #' @param effect.size \code{Character scalar}. Effect size from
 #'   \code{\link{getEffectSize}} added to the results, \code{"cliff"} or
 #'   \code{"cohen"}. Paired Cliff's delta is not supported. (Default:
 #'   \code{"cliff"})
+#' @param pair.by \code{Character scalar} or \code{NULL}. Column for pairing
+#'   samples in paired tests. (Default: \code{NULL})
 #' @param ... Additional arguments passed to \code{wilcox_test}.
 #'
 #' @return A \code{data.frame} with test results and effect size.
@@ -41,7 +41,8 @@
 #' @importFrom rstatix wilcox_test
 #' @importFrom dplyr left_join
 #' @export
-getWilcoxonTest <- function(tse, formula, pair.by = NULL, effect.size = c("cliff", "cohen"), ...) {
+getWilcoxonTest <- function(
+        tse, formula, effect.size = c("cliff", "cohen"), pair.by = NULL, ...) {
     effect.size <- match.arg(effect.size)
     if (length(all.vars(formula[[3]])) != 1L) {
         stop("Formula RHS must specify exactly one grouping variable.",
