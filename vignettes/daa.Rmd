@@ -93,6 +93,24 @@ res <- getWilcoxonTest(tse, shannon ~ Geographical_location)
 head(res)
 ```
 
+## Correlation
+
+The `getCorrelationTest()` function tests the correlation between feature
+values and a numeric variable (Spearman by default).
+
+```{r correlation}
+res <- getCorrelationTest(tse, counts ~ shannon)
+head(res)
+```
+
+To remove the effect of covariates before testing, use `adjust.by`. Both
+variables are regressed on the covariates and the residuals are correlated.
+
+```{r correlation-adjusted}
+res <- getCorrelationTest(tse, counts ~ shannon, adjust.by = "Gender")
+head(res)
+```
+
 ## Wide-format methods
 
 For model-based approaches, use formula with the assay name on the LHS:
