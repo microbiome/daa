@@ -7,8 +7,8 @@
 getWilcoxonTest(
   tse,
   formula,
-  pair.by = NULL,
   effect.size = c("cliff", "cohen"),
+  pair.by = NULL,
   ...
 )
 }
@@ -19,13 +19,13 @@ getWilcoxonTest(
 (assay name, colData, or rowData variable) and the RHS specifies the
 grouping variable, e.g., \code{counts ~ Group}.}
 
-\item{pair.by}{\code{Character scalar} or \code{NULL}. Column for pairing
-samples in paired tests. (Default: \code{NULL})}
-
 \item{effect.size}{\code{Character scalar}. Effect size from
 \code{\link{getEffectSize}} added to the results, \code{"cliff"} or
 \code{"cohen"}. Paired Cliff's delta is not supported. (Default:
 \code{"cliff"})}
+
+\item{pair.by}{\code{Character scalar} or \code{NULL}. Column for pairing
+samples in paired tests. (Default: \code{NULL})}
 
 \item{...}{Additional arguments passed to \code{wilcox_test}.}
 }

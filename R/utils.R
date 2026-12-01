@@ -123,6 +123,46 @@
 }
 
 ################################################################################
+# Group helpers
+################################################################################
+
+#' Get group names
+#'
+#' The order of groups sets which group is group1 and group2, and matches the
+#' order used by rstatix.
+#'
+#' @keywords internal
+#' @noRd
+.get_group_names <- function(df, group_column) {
+    groups <- df[[group_column]]
+    group_names <- if (is.factor(groups)) {
+        groups |>
+            droplevels() |>
+            levels()
+    } else {
+        groups |>
+            unique() |>
+            sort()
+    }
+    if (length(group_names) < 2L) {
+        stop("'", group_column, "' must have at least two groups.",
+            call. = FALSE
+        )
+    }
+    group_names |> as.character()
+}
+
+#' Get all pairwise combinations of groups, e.g., A-B, A-C, B-C
+#'
+#' @keywords internal
+#' @noRd
+#' @importFrom utils combn
+.get_group_pairs <- function(df, group_column) {
+    .get_group_names(df, group_column) |>
+        combn(2L, simplify = FALSE)
+}
+
+################################################################################
 # Rstatix calculator
 ################################################################################
 
@@ -184,7 +224,7 @@
 #' @keywords internal
 #' @noRd
 #' @importFrom SummarizedExperiment assay colData assayNames
-.get_wide_data <- function(tse, formula) {
+.get_wide_data <- function(tse, formula, pair.by = NULL) {
     lhs <- .get_lhs(formula)
     rhs <- .get_rhs(formula)
 
@@ -197,6 +237,10 @@
             call. = FALSE
         )
     }
+    # Pairing variable is a sample variable
+    if (!all(pair.by %in% colnames(colData(tse)))) {
+        stop("'pair.by' must be a column in colData(x).", call. = FALSE)
+    }
 
     is_assay <- lhs %in% assayNames(tse)
     if (is_assay) {
@@ -208,7 +252,7 @@
     }
     lhs_df <- lhs_df |> as.data.frame()
 
-    rhs_df <- colData(tse)[, rhs, drop = FALSE] |>
+    rhs_df <- colData(tse)[, c(rhs, pair.by), drop = FALSE] |>
         as.data.frame()
 
     if (!all(vapply(lhs_df, is.numeric, logical(1L)))) {
@@ -241,7 +285,7 @@
 #' @importFrom rlang .data
 #' @importFrom stats p.adjust
 .train_model_per_feature <- function(formula, mat, metadata, FUN,
-        p_adjust_method = "BH") {
+                                     p_adjust_method = "BH") {
     feature_df <- mat |>
         t() |>
         as.data.frame()
