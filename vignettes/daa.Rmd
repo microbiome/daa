@@ -12,8 +12,8 @@ vignette: >
 
 ```{r setup, include = FALSE}
 knitr::opts_chunk$set(
-  collapse = TRUE,
-  comment = "#>"
+    collapse = TRUE,
+    comment = "#>"
 )
 ```
 
@@ -27,7 +27,7 @@ of microbiome data. It works with `TreeSummarizedExperiment` and
 
 ```{r install, eval = FALSE}
 if (!requireNamespace("BiocManager", quietly = TRUE)) {
-  install.packages("BiocManager")
+    install.packages("BiocManager")
 }
 
 BiocManager::install("daa")
@@ -112,6 +112,23 @@ To compare each pair of groups, use `pairwise = TRUE`. For paired samples, use
 set.seed(1)
 res <- getPermanova(tse, counts ~ Geographical_location, pairwise = TRUE)
 res
+
+## Correlation
+
+The `getCorrelationTest()` function tests the correlation between feature
+values and a numeric variable (Spearman by default).
+
+```{r correlation}
+res <- getCorrelationTest(tse, counts ~ shannon)
+head(res)
+```
+
+To remove the effect of covariates before testing, use `adjust.by`. Both
+variables are regressed on the covariates and the residuals are correlated.
+
+```{r correlation-adjusted}
+res <- getCorrelationTest(tse, counts ~ shannon, adjust.by = "Gender")
+head(res)
 ```
 
 ## Wide-format methods
