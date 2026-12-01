@@ -48,9 +48,8 @@
 #' @importFrom dplyr group_by filter ungroup n
 #' @importFrom stats var
 #' @export
-getCorrelationTest <- function(
-        tse, formula, method = c("spearman", "pearson", "kendall"),
-        adjust.by = NULL, p.adjust.method = "BH", ...) {
+getCorrelationTest <- function(tse, formula, method = c("spearman", "pearson", "kendall"),
+                               adjust.by = NULL, p.adjust.method = "BH", ...) {
     if (length(all.vars(formula[[3]])) != 1L) {
         stop("Formula RHS must specify exactly one numeric variable.",
             call. = FALSE
