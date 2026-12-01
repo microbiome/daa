@@ -11,7 +11,7 @@
 #' \code{lmerTest::lmer}, which provides p-values for the fixed effects.
 #' Otherwise, a linear model is fitted with \code{lm}.
 #'
-#' @param tse A \code{SummarizedExperiment} object.
+#' @param x A \code{SummarizedExperiment} object.
 #' @param formula A formula where the LHS specifies the assay or colData
 #'   variable and the RHS specifies variables from \code{colData(tse)},
 #'   e.g., \code{rclr ~ Group}. Random effects are given as in \code{lme4},
@@ -38,12 +38,13 @@
 #' tse <- mia::transformAssay(tse, assay.type = "signal", method = "rclr")
 #' res <- getLm(tse, rclr ~ timepoint + (1 | subject))
 #'
+#' @name getLm
+#' @usage getLm(x, formula, p_adjust_method = "BH", ...)
 #' @importFrom broom tidy
 #' @importFrom stats lm
 #' @importFrom reformulas findbars
-#' @export
-getLm <- function(tse, formula, p_adjust_method = "BH", ...) {
-    data_list <- .get_wide_data(tse, formula)
+S7::method(getLm, methods::getClass("SummarizedExperiment")) <- function(x, formula, p_adjust_method = "BH", ...) {
+    data_list <- .get_wide_data(x, formula)
     # Random effects, e.g., (1 | Subject), require a mixed model
     FUN <- if (is.null(findbars(formula))) .run_lm else .run_lmm
     res <- .train_model_per_feature(

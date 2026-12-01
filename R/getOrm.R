@@ -3,7 +3,7 @@
 #' @description
 #' Fits an ordinal regression model (ORM) per feature using wide-format data.
 #'
-#' @param tse A \code{SummarizedExperiment} object.
+#' @param x A \code{SummarizedExperiment} object.
 #' @param formula A formula where the LHS specifies the assay or colData
 #'   variable and the RHS specifies variables from \code{colData(tse)},
 #'   e.g., \code{counts ~ Group}.
@@ -21,11 +21,12 @@
 #' tse <- mia::agglomerateByRank(tse, "phylum")
 #' res <- getOrm(tse, counts ~ Geographical_location)
 #'
+#' @name getOrm
+#' @usage getOrm(x, formula, p_adjust_method = "BH", ...)
 #' @importFrom rms orm
 #' @importFrom stats pchisq
-#' @export
-getOrm <- function(tse, formula, p_adjust_method = "BH", ...) {
-    data_list <- .get_wide_data(tse, formula)
+S7::method(getOrm, methods::getClass("SummarizedExperiment")) <- function(x, formula, p_adjust_method = "BH", ...) {
+    data_list <- .get_wide_data(x, formula)
     res <- .train_model_per_feature(
         formula = formula,
         mat = data_list[["matrix"]],

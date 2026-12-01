@@ -4,10 +4,10 @@
 \alias{getFisherTest}
 \title{Perform Fisher's exact test}
 \usage{
-getFisherTest(tse, formula, detection = 0, p.adjust.method = "BH", ...)
+getFisherTest(x, formula, detection = 0, p.adjust.method = "BH", ...)
 }
 \arguments{
-\item{tse}{A \code{SummarizedExperiment} object.}
+\item{x}{A \code{SummarizedExperiment} object.}
 
 \item{formula}{A formula where the LHS specifies the variable to test
 (assay name, colData, or rowData variable) and the RHS specifies the

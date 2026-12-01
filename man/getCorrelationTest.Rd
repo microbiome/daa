@@ -4,17 +4,10 @@
 \alias{getCorrelationTest}
 \title{Perform correlation test}
 \usage{
-getCorrelationTest(
-  tse,
-  formula,
-  method = c("spearman", "pearson", "kendall"),
-  adjust.by = NULL,
-  p.adjust.method = "BH",
-  ...
-)
+getCorrelationTest(x, formula, method = c("spearman", "pearson", "kendall"), adjust.by = NULL, p.adjust.method = "BH", ...)
 }
 \arguments{
-\item{tse}{A \code{SummarizedExperiment} object.}
+\item{x}{A \code{SummarizedExperiment} object.}
 
 \item{formula}{A formula where the LHS specifies the variable to test
 (assay name, colData, or rowData variable) and the RHS specifies the

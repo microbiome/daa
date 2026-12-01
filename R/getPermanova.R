@@ -22,7 +22,7 @@
 #' The p-values are based on permutations, so set a seed for reproducible
 #' results.
 #'
-#' @param tse A \code{SummarizedExperiment} object.
+#' @param x A \code{SummarizedExperiment} object.
 #' @param formula A formula where the LHS specifies the assay name and the RHS
 #'   specifies the grouping variable from \code{colData}, e.g.,
 #'   \code{counts ~ Group}.
@@ -57,8 +57,9 @@
 #' @seealso
 #' \code{\link[vegan:adonis2]{vegan::adonis2}}
 #'
-#' @export
-getPermanova <- function(tse, formula, pairwise = FALSE, method = "bray", permutations = 999L,
+#' @name getPermanova
+#' @usage getPermanova(x, formula, pairwise = FALSE, method = "bray", permutations = 999L, p.adjust.method = "BH", pair.by = NULL, ...)
+S7::method(getPermanova, methods::getClass("SummarizedExperiment")) <- function(x, formula, pairwise = FALSE, method = "bray", permutations = 999L,
                          p.adjust.method = "BH", pair.by = NULL, ...) {
     if (length(all.vars(formula[[3]])) != 1L) {
         stop("Formula RHS must specify exactly one grouping variable.",
@@ -68,7 +69,7 @@ getPermanova <- function(tse, formula, pairwise = FALSE, method = "bray", permut
     group_column <- .get_rhs(formula)
     # Assay (features x samples) and sample metadata with the grouping
     # variable and the pairing variable
-    data_list <- .get_wide_data(tse, formula, pair.by)
+    data_list <- .get_wide_data(x, formula, pair.by)
     # Samples as rows, as required by vegdist
     abundance <- data_list[["matrix"]] |> t()
     sample_data <- data_list[["sample_metadata"]]

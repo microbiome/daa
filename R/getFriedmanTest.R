@@ -8,7 +8,7 @@
 #' The test is performed separately for each feature. Only pairing IDs present
 #' in all groups of the feature are used.
 #'
-#' @param tse A \code{SummarizedExperiment} object.
+#' @param x A \code{SummarizedExperiment} object.
 #' @param formula A formula where the LHS specifies the variable to test
 #'   (assay name, colData, or rowData variable) and the RHS specifies the
 #'   grouping variable, e.g., \code{counts ~ Time}.
@@ -24,8 +24,9 @@
 #' tse$timepoint <- factor(tse$timepoint)
 #' res <- getFriedmanTest(tse, signal ~ timepoint, pair.by = "subject")
 #'
-#' @export
-getFriedmanTest <- function(tse, formula, pair.by, ...) {
+#' @name getFriedmanTest
+#' @usage getFriedmanTest(x, formula, pair.by, ...)
+S7::method(getFriedmanTest, methods::getClass("SummarizedExperiment")) <- function(x, formula, pair.by, ...) {
     if (length(all.vars(formula[[3]])) != 1L) {
         stop("Formula RHS must specify exactly one grouping variable.",
             call. = FALSE
@@ -33,7 +34,7 @@ getFriedmanTest <- function(tse, formula, pair.by, ...) {
     }
     lhs <- .get_lhs(formula)
     rhs <- .get_rhs(formula)
-    df <- .get_long_data(tse, formula, pair.by) |>
+    df <- .get_long_data(x, formula, pair.by) |>
         .get_complete_blocks(lhs, rhs, pair.by)
     .calculate_friedman(df, lhs, rhs, pair.by, ...)
 }

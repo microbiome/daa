@@ -4,10 +4,10 @@
 \alias{getTukeyTest}
 \title{Perform Tukey's HSD post-hoc test}
 \usage{
-getTukeyTest(tse, formula, ...)
+getTukeyTest(x, formula, ...)
 }
 \arguments{
-\item{tse}{A \code{SummarizedExperiment} object.}
+\item{x}{A \code{SummarizedExperiment} object.}
 
 \item{formula}{A formula where the LHS specifies the variable to test
 (assay name, colData, or rowData variable) and the RHS specifies the

@@ -26,7 +26,7 @@
 #' \code{\link{getWilcoxonTest}}. Positive values mean that values are higher
 #' in \code{group1} than in \code{group2}.
 #'
-#' @param tse A \code{SummarizedExperiment} object.
+#' @param x A \code{SummarizedExperiment} object.
 #' @param formula A formula where the LHS specifies the variable to test
 #'   (assay name, colData, or rowData variable) and the RHS specifies the
 #'   grouping variable, e.g., \code{counts ~ Group}.
@@ -59,8 +59,9 @@
 #' \code{\link[effsize:cliff.delta]{effsize::cliff.delta}},
 #' \code{\link[effsize:cohen.d]{effsize::cohen.d}}
 #'
-#' @export
-getEffectSize <- function(tse, formula,
+#' @name getEffectSize
+#' @usage getEffectSize(x, formula, method = c("cliff", "cohen", "difference", "ratio", "log_ratio"), pair.by = NULL, ...)
+S7::method(getEffectSize, methods::getClass("SummarizedExperiment")) <- function(x, formula,
                           method = c("cliff", "cohen", "difference", "ratio", "log_ratio"),
                           pair.by = NULL, ...) {
     if (length(all.vars(formula[[3]])) != 1L) {
@@ -76,7 +77,7 @@ getEffectSize <- function(tse, formula,
         )
         return(NULL)
     }
-    df <- .get_long_data(tse, formula, pair.by)
+    df <- .get_long_data(x, formula, pair.by)
     .calculate_effect_size(df, formula, method, pair.by, ...)
 }
 

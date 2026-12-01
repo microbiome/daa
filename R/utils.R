@@ -40,15 +40,15 @@
 #' @keywords internal
 #' @noRd
 #' @importFrom SummarizedExperiment assayNames colData rowData assay
-.get_long_data <- function(tse, formula, pair.by = NULL) {
+.get_long_data <- function(x, formula, pair.by = NULL) {
     lhs <- .get_lhs(formula)
 
-    is_assay <- lhs %in% assayNames(tse)
-    is_coldata <- lhs %in% colnames(colData(tse))
-    is_rowdata <- lhs %in% colnames(rowData(tse))
+    is_assay <- lhs %in% assayNames(x)
+    is_coldata <- lhs %in% colnames(colData(x))
+    is_rowdata <- lhs %in% colnames(rowData(x))
 
     if (is_assay) {
-        df <- .merge_tse(tse, lhs)
+        df <- .merge_tse(x, lhs)
     } else {
         FUN <- if (is_coldata) {
             colData
@@ -60,7 +60,7 @@
                 call. = FALSE
             )
         }
-        df <- tse |> FUN()
+        df <- x |> FUN()
         df <- as.data.frame(df)
         df[["colnames"]] <- rownames(df)
         df[["rownames"]] <- lhs
@@ -94,10 +94,10 @@
 #' @importFrom SummarizedExperiment rowData colData assay
 #' @importFrom tidyr pivot_longer
 #' @importFrom dplyr left_join
-.merge_tse <- function(tse, assay.type) {
-    rd <- tse |> rowData()
-    cd <- tse |> colData()
-    mat <- tse |> assay(assay.type)
+.merge_tse <- function(x, assay.type) {
+    rd <- x |> rowData()
+    cd <- x |> colData()
+    mat <- x |> assay(assay.type)
 
     mat <- mat |> as.data.frame()
     mat[["rownames"]] <- rownames(mat)
@@ -175,7 +175,7 @@
 #' @noRd
 #' @importFrom dplyr bind_rows
 #' @importFrom stats p.adjust
-.calculate_contingency_test <- function(tse, formula, detection, p.adjust.method, FUN, ...) {
+.calculate_contingency_test <- function(x, formula, detection, p.adjust.method, FUN, ...) {
     if (length(all.vars(formula[[3]])) != 1L) {
         stop("Formula RHS must specify exactly one grouping variable.",
             call. = FALSE
@@ -183,7 +183,7 @@
     }
     lhs <- .get_lhs(formula)
     rhs <- .get_rhs(formula)
-    df <- .get_long_data(tse, formula)
+    df <- .get_long_data(x, formula)
     df <- df[!is.na(df[[lhs]]) & !is.na(df[[rhs]]), , drop = FALSE]
     results <- lapply(split(df, df[["rownames"]]), function(feature_data) {
         present <- feature_data[[lhs]] > detection
@@ -270,13 +270,13 @@
 #' @keywords internal
 #' @noRd
 #' @importFrom SummarizedExperiment assay colData assayNames
-.get_wide_data <- function(tse, formula, pair.by = NULL) {
+.get_wide_data <- function(x, formula, pair.by = NULL) {
     lhs <- .get_lhs(formula)
     rhs <- .get_rhs(formula)
 
     if (!all(c(lhs, rhs) %in% c(
-        assayNames(tse),
-        colnames(colData(tse))
+        assayNames(x),
+        colnames(colData(x))
     ))) {
         stop(
             "All formula variables must be in assayNames(x) or colData(x).",
@@ -284,21 +284,21 @@
         )
     }
     # Pairing variable is a sample variable
-    if (!all(pair.by %in% colnames(colData(tse)))) {
+    if (!all(pair.by %in% colnames(colData(x)))) {
         stop("'pair.by' must be a column in colData(x).", call. = FALSE)
     }
 
-    is_assay <- lhs %in% assayNames(tse)
+    is_assay <- lhs %in% assayNames(x)
     if (is_assay) {
-        lhs_df <- assay(tse, lhs)
+        lhs_df <- assay(x, lhs)
     } else {
-        lhs_df <- colData(tse)[, lhs, drop = FALSE] |>
+        lhs_df <- colData(x)[, lhs, drop = FALSE] |>
             as.data.frame() |>
             t()
     }
     lhs_df <- lhs_df |> as.data.frame()
 
-    rhs_df <- colData(tse)[, c(rhs, pair.by), drop = FALSE] |>
+    rhs_df <- colData(x)[, c(rhs, pair.by), drop = FALSE] |>
         as.data.frame()
 
     if (!all(vapply(lhs_df, is.numeric, logical(1L)))) {
