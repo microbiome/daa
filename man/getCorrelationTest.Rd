@@ -24,9 +24,11 @@ numeric variable to correlate with, e.g., \code{counts ~ shannon}.}
 \code{"spearman"}, \code{"pearson"} or \code{"kendall"}.
 (Default: \code{"spearman"})}
 
-\item{adjust.by}{\code{Character vector} or \code{NULL}. Names of
-\code{colData} variables whose effect is removed before calculating the
-correlation. (Default: \code{NULL})}
+\item{adjust.by}{\code{Character vector}, \code{formula} or \code{NULL}.
+Names of \code{colData} variables whose effect is removed before
+calculating the correlation. A formula without the LHS, e.g.,
+\code{~ Gender + (1 | Subject)}, can include random effects.
+(Default: \code{NULL})}
 
 \item{p.adjust.method}{\code{Character scalar}. Method passed to
 \code{p.adjust} for multiple testing correction. (Default: \code{"BH"})}
@@ -47,11 +49,19 @@ for both variables (and covariates) are used. Features are tested only if
 at least three samples remain and both variables vary. P-values are adjusted
 for the number of features and added to column \code{p.adj}.
 
-If \code{adjust.by} is given, the effect of the covariates is removed first:
-both variables are regressed on the covariates with a linear model, and the
-correlation is calculated between the residuals. The p-values are from
-\code{cor_test} on the residuals, so they do not account for the degrees of
-freedom used by the covariates and are slightly optimistic.
+If \code{adjust.by} is given, the effect of the covariates is removed
+first. For Spearman correlation, both variables are ranked within each
+feature before this, so the result is the partial Spearman correlation, i.e.,
+the Pearson correlation of the ranks after adjustment. Both variables are
+regressed on the covariates, and the correlation is calculated between the
+residuals. A linear model is used, or a linear mixed model if
+\code{adjust.by} is a formula with random effects, e.g.,
+\code{~ Gender + (1 | Subject)}. Then the residuals are what is left after
+removing both the fixed and random effects, which is useful for repeated
+measurements. The p-values are from \code{cor_test} on the residuals, so they
+do not account for the degrees of freedom used by the covariates and are
+slightly optimistic. Kendall correlation is not supported with
+\code{adjust.by}.
 }
 \examples{
 data(peerj13075, package = "mia")

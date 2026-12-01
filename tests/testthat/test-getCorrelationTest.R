@@ -29,8 +29,8 @@ test_that("getCorrelationTest matches cor.test for each feature", {
         method = "pearson"
     )
 
-    # rstatix rounds the correlation coefficient to two decimals
-    expect_equal(unname(row$cor), round(unname(expected$estimate), 2))
+    # rstatix rounds the correlation coefficient to two significant digits
+    expect_equal(unname(row$cor), signif(unname(expected$estimate), 2))
     expect_equal(row$p, expected$p.value)
 })
 
@@ -59,7 +59,7 @@ test_that("getCorrelationTest ignores missing values", {
     keep <- !is.na(tse$score)
     expected <- stats::cor.test(counts[keep], tse$score[keep])
 
-    expect_equal(unname(row$cor), round(unname(expected$estimate), 2))
+    expect_equal(unname(row$cor), signif(unname(expected$estimate), 2))
 })
 
 test_that("getCorrelationTest skips features without variance", {
@@ -106,7 +106,7 @@ test_that("getCorrelationTest correlates residuals with adjust.by", {
     )) |> residuals()
     expected <- stats::cor.test(counts_adjusted, score_adjusted)
 
-    expect_equal(unname(row$cor), round(unname(expected$estimate), 2))
+    expect_equal(unname(row$cor), signif(unname(expected$estimate), 2))
     expect_equal(row$p, expected$p.value)
 })
 
@@ -129,6 +129,35 @@ test_that("getCorrelationTest removes the effect of a covariate", {
     expect_lt(abs(adjusted[adjusted$rownames == "Firmicutes", ]$cor), 0.5)
 })
 
+test_that("getCorrelationTest calculates partial Spearman correlation", {
+    res <- getCorrelationTest(
+        tse, counts ~ score,
+        adjust.by = c("Gender", "Diet")
+    )
+    row <- res[res$rownames == "Firmicutes", ]
+
+    md <- as.data.frame(SummarizedExperiment::colData(tse))
+    md$counts <- rank(SummarizedExperiment::assay(tse, "counts")["Firmicutes", ])
+    md$score <- rank(tse$score)
+    counts_adjusted <- lm(counts ~ Gender + Diet, data = md) |> residuals()
+    score_adjusted <- lm(score ~ Gender + Diet, data = md) |> residuals()
+    expected <- stats::cor.test(counts_adjusted, score_adjusted)
+
+    expect_equal(unname(row$cor), signif(unname(expected$estimate), 2))
+    expect_equal(row$p, expected$p.value)
+    expect_true(all(c("p.adj", "var1", "var2") %in% names(res)))
+})
+
+test_that("getCorrelationTest rejects Kendall with adjust.by", {
+    expect_error(
+        getCorrelationTest(
+            tse, counts ~ score,
+            method = "kendall", adjust.by = "Gender"
+        ),
+        "Kendall"
+    )
+})
+
 test_that("getCorrelationTest ignores samples with missing covariates", {
     tse$Gender[1L] <- NA
     res <- getCorrelationTest(
@@ -145,4 +174,69 @@ test_that("getCorrelationTest fails with unknown covariate", {
         getCorrelationTest(tse, counts ~ score, adjust.by = "nonexistent"),
         "not found"
     )
+})
+
+################################################################################
+# Adjustment with a mixed model
+################################################################################
+
+# Subjects measured at three timepoints; subset of features for speed
+data(Kumaraswamy2024, package = "miaTime")
+time_tse <- Kumaraswamy2024[1:10, ]
+time_tse$timepoint <- factor(time_tse$timepoint)
+set.seed(1)
+time_tse$score <- rnorm(ncol(time_tse))
+
+test_that("getCorrelationTest correlates residuals of a mixed model", {
+    res <- getCorrelationTest(
+        time_tse, signal ~ score,
+        method = "pearson", adjust.by = ~ timepoint + (1 | subject)
+    )
+    feature <- rownames(time_tse)[[1L]]
+    row <- res[res$rownames == feature, ]
+
+    data_model <- data.frame(
+        signal = SummarizedExperiment::assay(time_tse, "signal")[feature, ],
+        score = time_tse$score,
+        timepoint = time_tse$timepoint,
+        subject = time_tse$subject
+    )
+    signal_adjusted <- lme4::lmer(
+        signal ~ timepoint + (1 | subject),
+        data = data_model
+    ) |> residuals()
+    score_adjusted <- lme4::lmer(
+        score ~ timepoint + (1 | subject),
+        data = data_model
+    ) |> residuals()
+    expected <- stats::cor.test(signal_adjusted, score_adjusted)
+
+    expect_equal(unname(row$cor), signif(unname(expected$estimate), 2))
+    expect_equal(row$p, expected$p.value)
+})
+
+test_that("getCorrelationTest accepts a formula without random effects", {
+    from_formula <- getCorrelationTest(
+        time_tse, signal ~ score,
+        method = "pearson", adjust.by = ~timepoint
+    )
+    from_names <- getCorrelationTest(
+        time_tse, signal ~ score,
+        method = "pearson", adjust.by = "timepoint"
+    )
+
+    expect_equal(from_formula, from_names)
+})
+
+test_that("getCorrelationTest mixed model differs from a linear model", {
+    mixed <- getCorrelationTest(
+        time_tse, signal ~ score,
+        method = "pearson", adjust.by = ~ timepoint + (1 | subject)
+    )
+    linear <- getCorrelationTest(
+        time_tse, signal ~ score,
+        method = "pearson", adjust.by = "timepoint"
+    )
+
+    expect_false(isTRUE(all.equal(mixed$p, linear$p)))
 })

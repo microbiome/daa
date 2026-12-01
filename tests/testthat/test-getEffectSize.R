@@ -54,6 +54,86 @@ test_that("getEffectSize requires one grouping variable", {
 })
 
 ################################################################################
+# Difference, ratio and log ratio
+################################################################################
+
+test_that("getEffectSize calculates the difference and ratio of means", {
+    counts <- SummarizedExperiment::assay(tse, "counts")["Firmicutes", ]
+    in_group <- function(group) {
+        counts[tse$Geographical_location == group]
+    }
+    expected_means <- c(
+        Ahmednagar = mean(in_group("Ahmednagar")),
+        Pune = mean(in_group("Pune"))
+    )
+
+    get_row <- function(method) {
+        res <- getEffectSize(
+            tse, counts ~ Geographical_location,
+            method = method
+        )
+        res[res$rownames == "Firmicutes" &
+            res$group1 == "Ahmednagar" & res$group2 == "Pune", ]
+    }
+
+    expect_equal(
+        get_row("difference")$effsize,
+        expected_means[["Ahmednagar"]] - expected_means[["Pune"]]
+    )
+    expect_equal(
+        get_row("ratio")$effsize,
+        expected_means[["Ahmednagar"]] / expected_means[["Pune"]]
+    )
+    expect_equal(
+        get_row("log_ratio")$effsize,
+        log2(expected_means[["Ahmednagar"]] / expected_means[["Pune"]])
+    )
+})
+
+test_that("getEffectSize has no interval or magnitude for ratios", {
+    for (method in c("difference", "ratio", "log_ratio")) {
+        res <- getEffectSize(
+            tse, counts ~ Geographical_location,
+            method = method
+        )
+        expect_true(all(is.na(res$conf.low)))
+        expect_true(all(is.na(res$conf.high)))
+        expect_true(all(is.na(res$magnitude)))
+        expect_false(any(is.na(res$effsize) & res$rownames == "Firmicutes"))
+    }
+})
+
+test_that("getEffectSize log ratio is the log2 of the ratio", {
+    ratio <- getEffectSize(
+        tse, counts ~ Geographical_location,
+        method = "ratio"
+    )
+    log_ratio <- getEffectSize(
+        tse, counts ~ Geographical_location,
+        method = "log_ratio"
+    )
+
+    expect_equal(log_ratio$effsize, log2(ratio$effsize))
+})
+
+test_that("getEffectSize gives positive difference if group1 is higher", {
+    counts <- SummarizedExperiment::assay(tse, "counts")
+    counts["Firmicutes", ] <- ifelse(
+        tse$Geographical_location == "Ahmednagar", 100, 10
+    )
+    SummarizedExperiment::assay(tse, "counts") <- counts
+
+    res <- getEffectSize(
+        tse, counts ~ Geographical_location,
+        method = "difference"
+    )
+    row <- res[res$rownames == "Firmicutes" &
+        res$group1 == "Ahmednagar" & res$group2 == "Pune", ]
+
+    expect_equal(row$effsize, 90)
+})
+
+################################################################################
 # NA handling and group checks
 ################################################################################
 
@@ -122,31 +202,38 @@ test_that("getEffectSize gives positive values if group1 is higher", {
 # Paired data
 ################################################################################
 
-# Two groups with the same number of samples; samples are paired by order
-paired_tse <- tse[, tse$Geographical_location %in% c("Ahmednagar", "Nashik")]
-paired_tse$id <- ave(
-    seq_len(ncol(paired_tse)), paired_tse$Geographical_location,
-    FUN = seq_along
-)
+# Subjects measured at several timepoints
+data(Kumaraswamy2024, package = "miaTime")
+time_tse <- Kumaraswamy2024
+time_tse$timepoint <- factor(time_tse$timepoint)
+paired_tse <- time_tse[, time_tse$timepoint %in% c("1", "2")]
+
+# Values of the first two timepoints for subjects measured at both
+get_paired_values <- function(tse, feature) {
+    values <- SummarizedExperiment::assay(tse, "signal")[feature, ]
+    first <- tse$timepoint == "1"
+    second <- tse$timepoint == "2"
+    subjects <- intersect(tse$subject[first], tse$subject[second])
+    list(
+        first = values[first][match(subjects, tse$subject[first])],
+        second = values[second][match(subjects, tse$subject[second])]
+    )
+}
 
 test_that("getEffectSize calculates paired Cohen's d", {
     res <- getEffectSize(
-        paired_tse, counts ~ Geographical_location,
-        method = "cohen", pair.by = "id"
+        paired_tse, signal ~ timepoint,
+        method = "cohen", pair.by = "subject"
     )
-    row <- res[res$rownames == "Firmicutes", ]
+    feature <- rownames(paired_tse)[[1L]]
+    row <- res[res$rownames == feature, ]
 
-    counts <- SummarizedExperiment::assay(paired_tse, "counts")["Firmicutes", ]
-    is_first <- paired_tse$Geographical_location == "Ahmednagar"
-    expected <- effsize::cohen.d(
-        counts[is_first][order(paired_tse$id[is_first])],
-        counts[!is_first][order(paired_tse$id[!is_first])],
-        paired = TRUE
-    )
+    values <- get_paired_values(paired_tse, feature)
+    expected <- effsize::cohen.d(values$first, values$second, paired = TRUE)
 
     expect_equal(nrow(res), nrow(paired_tse))
-    expect_equal(row$group1, "Ahmednagar")
-    expect_equal(row$group2, "Nashik")
+    expect_equal(row$group1, "1")
+    expect_equal(row$group2, "2")
     expect_equal(row$effsize, unname(expected$estimate))
     expect_equal(c(row$conf.low, row$conf.high), unname(expected$conf.int))
 })
@@ -155,27 +242,55 @@ test_that("getEffectSize uses only pairs present in both groups", {
     # Remove one sample so that its pair has no partner
     removed <- paired_tse[, -1L]
     res <- getEffectSize(
-        removed, counts ~ Geographical_location,
-        method = "cohen", pair.by = "id"
+        removed, signal ~ timepoint,
+        method = "cohen", pair.by = "subject"
     )
-    row <- res[res$rownames == "Firmicutes", ]
+    feature <- rownames(paired_tse)[[1L]]
+    row <- res[res$rownames == feature, ]
 
-    counts <- SummarizedExperiment::assay(paired_tse, "counts")["Firmicutes", ]
-    is_first <- paired_tse$Geographical_location == "Ahmednagar"
-    first <- counts[is_first][order(paired_tse$id[is_first])]
-    second <- counts[!is_first][order(paired_tse$id[!is_first])]
-    expected <- effsize::cohen.d(first[-1L], second[-1L], paired = TRUE)
+    values <- get_paired_values(removed, feature)
+    expected <- effsize::cohen.d(values$first, values$second, paired = TRUE)
 
+    expect_lt(
+        length(values$first),
+        length(get_paired_values(paired_tse, feature)$first)
+    )
     expect_equal(row$effsize, unname(expected$estimate))
 })
 
 test_that("getEffectSize does not support paired Cliff's delta", {
     expect_warning(
         res <- getEffectSize(
-            paired_tse, counts ~ Geographical_location,
-            method = "cliff", pair.by = "id"
+            paired_tse, signal ~ timepoint,
+            method = "cliff", pair.by = "subject"
         ),
         "Paired Cliff's delta is not supported"
     )
     expect_null(res)
+})
+
+test_that("getEffectSize calculates paired differences and ratios", {
+    feature <- rownames(paired_tse)[[1L]]
+    values <- get_paired_values(paired_tse, feature)
+
+    get_effect_size <- function(method) {
+        res <- getEffectSize(
+            paired_tse, signal ~ timepoint,
+            method = method, pair.by = "subject"
+        )
+        res[res$rownames == feature, ]$effsize
+    }
+
+    expect_equal(
+        get_effect_size("difference"),
+        mean(values$first - values$second)
+    )
+    expect_equal(
+        get_effect_size("ratio"),
+        mean(values$first) / mean(values$second)
+    )
+    expect_equal(
+        get_effect_size("log_ratio"),
+        log2(mean(values$first) / mean(values$second))
+    )
 })

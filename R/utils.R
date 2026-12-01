@@ -163,6 +163,43 @@
 }
 
 ################################################################################
+# Contingency table tests
+################################################################################
+
+#' Test presence/absence between groups for each feature
+#'
+#' A feature is present in a sample if its value is higher than the detection
+#' threshold. The test is run on the table of groups and presence.
+#'
+#' @keywords internal
+#' @noRd
+#' @importFrom dplyr bind_rows
+#' @importFrom stats p.adjust
+.calculate_contingency_test <- function(tse, formula, detection, p.adjust.method, FUN, ...) {
+    if (length(all.vars(formula[[3]])) != 1L) {
+        stop("Formula RHS must specify exactly one grouping variable.",
+            call. = FALSE
+        )
+    }
+    lhs <- .get_lhs(formula)
+    rhs <- .get_rhs(formula)
+    df <- .get_long_data(tse, formula)
+    df <- df[!is.na(df[[lhs]]) & !is.na(df[[rhs]]), , drop = FALSE]
+    results <- lapply(split(df, df[["rownames"]]), function(feature_data) {
+        present <- feature_data[[lhs]] > detection
+        # Test needs variation in both groups and presence
+        if (length(unique(present)) < 2L ||
+            length(unique(feature_data[[rhs]])) < 2L) {
+            return(NULL)
+        }
+        FUN(table(feature_data[[rhs]], present), ...)
+    })
+    results <- bind_rows(results, .id = "rownames") |> as.data.frame()
+    results[["p.adj"]] <- p.adjust(results[["p"]], method = p.adjust.method)
+    return(results)
+}
+
+################################################################################
 # Rstatix calculator
 ################################################################################
 
@@ -175,7 +212,7 @@
 #' @noRd
 #' @importFrom rlang sym !!
 #' @importFrom rlang .data
-#' @importFrom dplyr group_by filter ungroup n_distinct arrange
+#' @importFrom dplyr group_by filter ungroup n_distinct arrange mutate
 #' @importFrom stats var
 .calculate_rstatix <- function(df, formula, FUN, pair.by = NULL, ...) {
     lhs <- .get_lhs(formula) |> sym()
@@ -196,14 +233,23 @@
             n_distinct(!!rhs) >= 2
         )
 
-    # Paired samples are controlled in rstatix with sorting
     if (!is.null(pair.by)) {
+        # Paired tests need each pairing ID in all groups of the feature
+        df <- df |>
+            filter(!is.na(!!lhs)) |>
+            group_by(.data[["rownames"]]) |>
+            mutate(n_groups = n_distinct(!!rhs)) |>
+            group_by(.data[["rownames"]], !!sym(pair.by)) |>
+            filter(n_distinct(!!rhs) == .data[["n_groups"]]) |>
+            group_by(.data[["rownames"]])
+        # Paired samples are controlled in rstatix with sorting
         df <- df |> arrange(!!sym(pair.by))
     }
 
     # Create argument list
+    # Data is passed by position because functions name it differently
     args <- list(
-        data = df,
+        df,
         formula = formula
     )
     if (!is.null(pair.by)) {
@@ -285,14 +331,32 @@
 #' @importFrom rlang .data
 #' @importFrom stats p.adjust
 .train_model_per_feature <- function(formula, mat, metadata, FUN,
-                                     p_adjust_method = "BH") {
+                                     p_adjust_method = "BH", ...) {
     feature_df <- mat |>
         t() |>
         as.data.frame()
 
     results <- lapply(feature_df, function(x) {
-        FUN(x, metadata = metadata, formula = formula)
+        tryCatch(
+            FUN(x, metadata = metadata, formula = formula, ...),
+            error = function(e) e
+        )
     })
+    # Features where the model could not be fitted are skipped with a warning
+    failed <- vapply(results, inherits, logical(1L), what = "error")
+    if (any(failed)) {
+        warning(
+            "The model could not be fitted for ", sum(failed), " feature(s), ",
+            "which were skipped: ",
+            paste0("'", names(results)[failed], "'", collapse = ", "),
+            ". First error: ", conditionMessage(results[failed][[1L]]),
+            call. = FALSE
+        )
+        results <- results[!failed]
+    }
+    if (length(results) == 0L) {
+        stop("The model could not be fitted for any feature.", call. = FALSE)
+    }
 
     res <- bind_rows(results, .id = "rownames")
     if (!is.null(p_adjust_method)) {
