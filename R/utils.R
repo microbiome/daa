@@ -136,9 +136,13 @@
 .get_group_names <- function(df, group_column) {
     groups <- df[[group_column]]
     group_names <- if (is.factor(groups)) {
-        groups |> droplevels() |> levels()
+        groups |>
+            droplevels() |>
+            levels()
     } else {
-        groups |> unique() |> sort()
+        groups |>
+            unique() |>
+            sort()
     }
     if (length(group_names) < 2L) {
         stop("'", group_column, "' must have at least two groups.",
@@ -281,7 +285,7 @@
 #' @importFrom rlang .data
 #' @importFrom stats p.adjust
 .train_model_per_feature <- function(formula, mat, metadata, FUN,
-        p_adjust_method = "BH") {
+                                     p_adjust_method = "BH") {
     feature_df <- mat |>
         t() |>
         as.data.frame()

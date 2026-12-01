@@ -58,9 +58,8 @@
 #' \code{\link[vegan:adonis2]{vegan::adonis2}}
 #'
 #' @export
-getPermanova <- function(
-        tse, formula, pairwise = FALSE, method = "bray", permutations = 999L,
-        p.adjust.method = "BH", pair.by = NULL, ...) {
+getPermanova <- function(tse, formula, pairwise = FALSE, method = "bray", permutations = 999L,
+                         p.adjust.method = "BH", pair.by = NULL, ...) {
     if (length(all.vars(formula[[3]])) != 1L) {
         stop("Formula RHS must specify exactly one grouping variable.",
             call. = FALSE
@@ -100,9 +99,8 @@ getPermanova <- function(
 #'
 #' @keywords internal
 #' @noRd
-.calculate_pairwise_permanova <- function(
-        abundance, sample_data, group_column, method, permutations,
-        p.adjust.method, pair.by, ...) {
+.calculate_pairwise_permanova <- function(abundance, sample_data, group_column, method, permutations,
+                                          p.adjust.method, pair.by, ...) {
     # All pairwise combinations of groups, e.g., A-B, A-C, B-C
     group_pairs <- .get_group_pairs(sample_data, group_column)
     results <- lapply(group_pairs, function(group_pair) {
@@ -127,9 +125,8 @@ getPermanova <- function(
 #' @keywords internal
 #' @noRd
 #' @importFrom vegan adonis2 vegdist
-.calculate_permanova <- function(
-        abundance, sample_data, groups, group_column, method, permutations,
-        pair.by, ...) {
+.calculate_permanova <- function(abundance, sample_data, groups, group_column, method, permutations,
+                                 pair.by, ...) {
     # Samples that belong to the compared groups (and have a partner in all
     # groups if the samples are paired)
     in_groups <- .select_samples(sample_data, groups, group_column, pair.by)
@@ -198,8 +195,7 @@ getPermanova <- function(
 #' @keywords internal
 #' @noRd
 #' @importFrom permute how
-.get_permutation_scheme <- function(
-        pair.by, sample_data, in_groups, permutations) {
+.get_permutation_scheme <- function(pair.by, sample_data, in_groups, permutations) {
     if (is.null(pair.by)) {
         return(how(nperm = permutations))
     }

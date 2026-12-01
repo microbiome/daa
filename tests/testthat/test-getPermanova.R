@@ -113,7 +113,8 @@ test_that("getPermanova ignores samples with missing group", {
     set.seed(1)
     res <- getPermanova(tse, counts ~ Geographical_location, pairwise = TRUE)
 
-    expect_equal(sum(res$n[res$group1 == "Nashik" & res$group2 == "Pune"]),
+    expect_equal(
+        sum(res$n[res$group1 == "Nashik" & res$group2 == "Pune"]),
         sum(tse$Geographical_location %in% c("Nashik", "Pune"))
     )
 })
@@ -198,7 +199,8 @@ test_that("getPermanova pair.by gives different p-values than unpaired", {
     unpaired <- getPermanova(paired_tse, counts ~ Geographical_location)
     set.seed(1)
     paired <- getPermanova(
-        paired_tse, counts ~ Geographical_location, pair.by = "id"
+        paired_tse, counts ~ Geographical_location,
+        pair.by = "id"
     )
 
     # The test statistic is the same, only the permutations differ
@@ -215,7 +217,8 @@ test_that("getPermanova uses only IDs present in all groups with pair.by", {
     )
     set.seed(1)
     res <- getPermanova(
-        three_groups, counts ~ Geographical_location, pair.by = "id"
+        three_groups, counts ~ Geographical_location,
+        pair.by = "id"
     )
 
     # Nashik has the fewest samples (11), so 11 IDs in each of 3 groups
@@ -242,7 +245,8 @@ test_that("getPermanova returns NA if no pairs are shared", {
 test_that("getPermanova fails with unknown pair.by", {
     expect_error(
         getPermanova(
-            tse, counts ~ Geographical_location, pair.by = "nonexistent"
+            tse, counts ~ Geographical_location,
+            pair.by = "nonexistent"
         ),
         "'pair.by' must be a column in colData"
     )
